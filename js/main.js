@@ -1131,24 +1131,6 @@ function assignMethods() {
     gameData.currentMisc = newArray
 }
 
-function replaceSaveDict(dict, saveDict) {
-    for (key in dict) {
-        if (!(key in saveDict)) {
-            saveDict[key] = dict[key]
-        } else if (dict == gameData.requirements) {
-            if (saveDict[key].type != tempData["requirements"][key].type) {
-                saveDict[key] = tempData["requirements"][key]
-            }
-        }
-    }
-
-    for (key in saveDict) {
-        if (!(key in dict)) {
-            delete saveDict[key]
-        }
-    }
-}
-
 const GAME_SAVE_KEY = "gameDataSave"
 const LEGACY_SAVE_BACKUP_KEY = "pk-save-backup-v0"
 // An unreadable or unsupported existing save must never be destroyed by automatic saving.
