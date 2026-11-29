@@ -140,7 +140,7 @@ test("Rebirth-locked residences do not become available early",()=>{
  assert.equal(Shop.buySpecial(g,"royal-keep").ok,true);
  assert.equal(Shop.toggleSpecial(g,"royal-keep").ok,true);
  assert.equal(Shop.activeResidence(g).happiness,10);
- assert.equal(Shop.expenses(g),9500);
+ assert.equal(Shop.expenses(g),22000);
  Shop.chooseOldResidence(g);
  assert.equal(Shop.activeResidence(g),null);
  assert.equal(Shop.expenses(g),0);
@@ -320,4 +320,29 @@ test("UI never introduces a new main navigation tab or changes the original Shop
  assert.doesNotMatch(html,/studyPlannerTab/);
  assert.doesNotMatch(shopCode,/Date\.now\s*\(|setInterval\s*\(|offlineEarnings|offlineProgress/);
  assert.doesNotMatch(uiCode,/Date\.now\s*\(|setInterval\s*\(|offlineEarnings|offlineProgress/);
+});
+
+
+test("Consumable price follows current active income and remains denomination-based",()=>{
+ const g=player();
+ g.currentJob={getIncome:()=>1000000};
+ const def=Shop.SUPPLIES.find(x=>x.id==="focus-tonic");
+ assert.equal(Shop.supplyPrice(g,def),25000000);
+ const old=g.coins;
+ assert.equal(Shop.buySupply(g,"focus-tonic").ok,true);
+ assert.equal(g.coins,old-25000000);
+ assert.equal(g.shopExpansion.supply.untilDay,g.days+90);
+});
+test("Royal Vanguard is included in military facility XP bonuses",()=>{
+ const g=player();
+ Shop.buyFacility(g,"training-yard");
+ const groups={Military:["Knight"],"Royal Vanguard":["Commander"]};
+ assert.equal(Shop.xpMultiplier(g,"Commander",true,groups,{}),1.07);
+});
+test("Premium residence costs are balanced against the original high-end properties",()=>{
+ const keep=Shop.SPECIALS.find(x=>x.id==="royal-keep");
+ const sanctuary=Shop.SPECIALS.find(x=>x.id==="arcane-sanctuary");
+ assert.ok(keep.upkeep>=20000 && keep.upkeep<25000);
+ assert.ok(sanctuary.upkeep>=250000 && sanctuary.upkeep<=300000);
+ assert.ok(sanctuary.happiness<25);
 });
