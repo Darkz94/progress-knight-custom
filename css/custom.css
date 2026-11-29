@@ -291,3 +291,29 @@ body.dark {
 .career-unlock-list { margin: 0; padding-left:20px; font-size:12px; color:var(--pk-muted); }
 .career-guide > .feature-help { color:var(--pk-muted); font-size:11px; margin:10px 0 0; }
 @media(max-width:720px){.career-guide-list{grid-template-columns:minmax(0,1fr);}.career-guide{padding:12px;}}
+
+
+/* Compact Shop subdivisions — no additional primary navigation tabs. */
+.shop-section-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:14px 0 9px}
+.shop-section-tabs .shop-category{border-radius:9px;min-width:0;font-size:12px;font-weight:750;padding:10px 6px;
+  color:var(--pk-muted);background:var(--pk-surface-soft);white-space:normal;line-height:1.3}
+.shop-section-tabs .shop-category.section-active{color:var(--pk-accent)!important;
+ background:var(--pk-accent-soft)!important;box-shadow:inset 0 0 0 1px var(--pk-border)}
+.shop-extension-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.shop-extension-grid[hidden]{display:none!important}
+.shop-extension-card{border:1px solid var(--pk-border);border-radius:12px;
+ background:var(--pk-surface-soft);padding:15px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.shop-extension-card h3{font-size:15px;color:var(--pk-ink);font-weight:800;margin:0}
+.shop-extension-card p{font-size:12px;color:var(--pk-muted);line-height:1.5;margin:0}
+.shop-extension-card .shop-extension-meta{color:var(--pk-ink);font-weight:600}
+.shop-extension-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:auto}
+.shop-extension-actions .button,.shop-extension-card>.button{min-height:38px;border-radius:9px;font-size:12px}
+.shop-extension-card button:disabled{opacity:.5;cursor:not-allowed}
+.shop-extension-summary{grid-column:1/-1;font-size:12px;color:var(--pk-muted);margin:0}
+.shop-extension-select{width:100%;max-width:250px;min-height:40px;color:var(--pk-ink);
+ background:var(--pk-surface);border:1px solid var(--pk-border);border-radius:8px;padding:8px}
+.shop-rebirth-preview{font-size:13px;line-height:1.6;color:var(--pk-ink);
+ background:var(--pk-surface-soft);border:1px solid var(--pk-border);border-radius:10px;padding:12px}
+.shop-rebirth-points{font-weight:800;color:var(--pk-accent);font-size:15px}
+@media(max-width:900px){.shop-extension-grid{grid-template-columns:1fr}}
+@media(max-width:580px){.shop-section-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
