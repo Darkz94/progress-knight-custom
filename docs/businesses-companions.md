@@ -27,7 +27,7 @@ The **Businesses** tab is separate from the game's existing **Shop → Propertie
 
 The income and maintenance shown above are **per in-game day**, not per real-world day. In-game currency is earned only in the normal active game tick.
 
-Each venture has four levels, including the initial purchase. The next upgrade costs `round(initial investment × 3.5 × 2.3^(current level - 1))`. Upgrades increase gross revenue and maintenance. The player can pause a business at no cost, suspending **both income and upkeep**; they can resume later.
+Each venture has four levels, including the initial purchase. The next upgrade costs `round(initial investment × 1.5 × 1.5^(current level - 1))`. Upgrades increase gross revenue and maintenance. The player can pause a business at no cost, suspending **both income and upkeep**; they can resume later.
 
 Business income is shown in the existing sidebar Income/day and Net/day totals, alongside normal job income. It is kept separate from job income for contract objectives that require coins earned specifically from jobs.
 
@@ -40,11 +40,11 @@ The **Companions** tab offers six recruits:
 | Companion | Recruit | Wage/day | Main bonus | Unlock |
 | --- | --- | --- | --- | --- |
 | Squire | 3g 50s | 15c | +4% job XP | Footman level 5 |
-| Scholar | 9g | 45c | +5% skill XP | Concentration level 50 |
+| Scholar | 9g | 15c | +5% skill XP | Concentration level 50 |
 | Mercenary | 25g | 1s 50c | +7% military XP | Knight level 10 |
 | Apprentice Mage | 1p | 8s | +8% magic XP | Apprentice mage level 20 |
-| Master Artisan | 8p | 40s | +12% common/guild XP | Master Craftsman level 25 |
-| Royal Advisor | 65p | 2g 50s | +16% job XP | Commander level 30 |
+| Master Artisan | 8p | 7s | +12% common/guild XP | Master Craftsman level 25 |
+| Royal Advisor | 65p | 80s | +16% job XP | Commander level 30 |
 
 Each companion may be recruited once per life, with **five paid training ranks**. The next rank costs `round(recruitment cost × 1.4 × 2.2^(current rank - 1))`. Training adds **1.5 percentage points** of XP bonus per rank.
 
@@ -58,13 +58,13 @@ Companion bonuses only affect qualifying task XP and do not modify job income, l
 
 If a character goes bankrupt, the original game's housing downgrade still applies, and all businesses/companions are temporarily **paused/on leave** to prevent unending costs. Owned businesses and trained companions are *not* deleted by bankruptcy. Players can resume operations after recovering.
 
-Both normal and evil rebirth remove purchased businesses and companion rosters, as with other current-life purchases. **Lifetime business revenue and total lifetime recruits** remain for statistics. Existing achievements, study plans, career max levels and evil/rebirth effects remain under their previous rules.
+Both normal and evil rebirth remove purchased businesses and companion rosters, as with other current-life purchases. **Lifetime business revenue and total lifetime recruits** remain for statistics. Existing achievements, career max levels and evil/rebirth effects remain under their previous rules.
 
 ## Save compatibility
 
 Save version increases from **v4 to v5**, while retaining browser key `gameDataSave`. Old v0–v4 files migrate safely with empty business and companion fields; legitimate v5 assets, training levels, experience and lifetime statistics are preserved. Unknown IDs and invalid ranks are dropped on load.
 
-Original v4 saves are automatically backed up **before autosave**, in the separate write-once `pk-save-backup-v4` slot. Previous v0–v3 backups remain intact. Download versions separately through **Settings → Save & backup**.
+Original v4 saves are automatically backed up **before autosave**, in the separate write-once `pk-save-backup-v4` slot. Previous v0–v3 backups remain intact. Download older versions using the **Advanced options** recovery picker in **Settings → Save & backup**.
 
 ## Tests and future development
 
