@@ -112,3 +112,21 @@ body.dark {
     .game-content table { min-width: 570px; }
     .game-content .tooltipText { left: 0; top: 100%; width: 210px; }
 }
+
+
+/* Phase 2: purchasable assistants */
+.automation-intro h2 { margin: 0 0 8px; font-size: 23px; font-weight: 800; }
+.automation-intro p { margin: 6px 0; color: var(--pk-muted); }
+.automation-note { font-size: 12px; }
+.automation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 20px 0; }
+.automation-card { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px; background: var(--pk-surface-soft); border: 1px solid var(--pk-border); border-radius: 16px; }
+.automation-card-head { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.automation-icon { font-size: 27px; }
+.automation-card p { margin: 0; color: var(--pk-muted); }
+.automation-card .automation-price { color: var(--pk-ink); font-weight: 800; font-size: 16px; margin-top: auto; }
+.automation-card .automation-purchase, .automation-card .automation-toggle { min-height: 42px; border-radius: 9px; }
+.automation-card .automation-purchase:disabled { opacity: .6; cursor: not-allowed; }
+.automation-card .automation-toggle { background: var(--pk-accent-soft); border: 1px solid var(--pk-border); color: var(--pk-ink); }
+.automation-card [hidden] { display: none !important; }
+.automation-status { color: var(--pk-muted); min-height: 1.5em; }
+@media (max-width: 850px) { .automation-grid { grid-template-columns: minmax(0, 1fr); } }

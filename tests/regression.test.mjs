@@ -166,3 +166,163 @@ test("autosave remains enabled for a healthy saved game", () => {
     evaluate("saveGameData", ctx)();
     assert.equal(written, 1);
 });
+
+
+test("purchased automation deducts coins once, persists, and rejects unaffordable hires", () => {
+    let saves = 0, renders = 0, status = "";
+    const ctx = {
+        AUTOMATION_COSTS: { shop: 25000, career: 75000 },
+        gameData: {
+            coins: 30000, automation: {
+                shop: { purchased: false, enabled: false },
+                career: { purchased: false, enabled: false },
+            },
+        },
+        ensureAutomationState: () => {},
+        saveGameData: () => { saves++ },
+        renderAutomation: () => { renders++ },
+        setAutomationStatus: text => { status = text },
+    };
+    const buy = evaluate("buyAutomation", ctx);
+    assert.equal(buy("career"), false);
+    assert.equal(ctx.gameData.coins, 30000);
+    assert.equal(buy("shop"), true);
+    assert.equal(ctx.gameData.coins, 5000);
+    assert.equal(ctx.gameData.automation.shop.purchased, true);
+    assert.equal(ctx.gameData.automation.shop.enabled, true);
+    assert.equal(buy("shop"), false);
+    assert.equal(buy("unknown"), false);
+    assert.equal(ctx.gameData.coins, 5000);
+    assert.equal(saves, 1);
+    assert.equal(renders, 1);
+    assert.match(status, /Already hired/);
+});
+
+test("automation switches off and on without costing extra coins", () => {
+    let saves = 0;
+    const ctx = {
+        AUTOMATION_COSTS: { shop: 25000, career: 75000 },
+        gameData: { coins: 1000, automation: {
+            shop: { purchased: true, enabled: true },
+            career: { purchased: false, enabled: false },
+        } },
+        ensureAutomationState: () => {},
+        saveGameData: () => { saves++ },
+        renderAutomation: () => {},
+        setAutomationStatus: () => {},
+    };
+    const toggle = evaluate("toggleAutomation", ctx);
+    assert.equal(toggle("shop"), false);
+    assert.equal(ctx.gameData.coins, 1000);
+    assert.equal(toggle("shop"), true);
+    assert.equal(ctx.gameData.coins, 1000);
+    assert.equal(toggle("career"), false);
+    assert.equal(saves, 2);
+});
+
+test("old saves gain safe automation defaults without buying anything", () => {
+    const ctx = {
+        AUTOMATION_COSTS: { shop: 25000, career: 75000 },
+        gameData: {},
+    };
+    evaluate("ensureAutomationState", ctx)();
+    assert.deepEqual(JSON.parse(JSON.stringify(ctx.gameData.automation)), {
+        shop: { purchased: false, enabled: false },
+        career: { purchased: false, enabled: false },
+    });
+    ctx.gameData.automation.shop = { purchased: true, enabled: true };
+    ctx.gameData.automation.career = { purchased: false, enabled: true };
+    evaluate("ensureAutomationState", ctx)();
+    assert.equal(ctx.gameData.automation.shop.enabled, true);
+    assert.equal(ctx.gameData.automation.career.enabled, false);
+});
+
+test("automation works only during active living unpaused gameplay", () => {
+    const ctx = {
+        gameData: { automation: { shop: { purchased: true, enabled: true } }, paused: false, days: 6000 },
+        getLifespan: () => 10000,
+    };
+    const active = evaluate("isAutomationRunning", ctx);
+    assert.equal(active("shop"), true);
+    ctx.gameData.paused = true;
+    assert.equal(active("shop"), false);
+    ctx.gameData.paused = false;
+    ctx.gameData.days = 10000;
+    assert.equal(active("shop"), false);
+    ctx.gameData.days = 6000;
+    ctx.gameData.automation.shop.enabled = false;
+    assert.equal(active("shop"), false);
+});
+
+test("career advisor selects highest-paying eligible career and skips locked jobs", () => {
+    const common = { name: "Beggar", getIncome: () => 5 };
+    const farmer = { name: "Farmer", getIncome: () => 40 };
+    const mage = { name: "Mage", getIncome: () => 9000 };
+    const knight = { name: "Knight", getIncome: () => 2000 };
+    const ctx = {
+        gameData: {
+            currentJob: common, taskData: { Beggar: common, Farmer: farmer, Mage: mage, Knight: knight },
+            requirements: {
+                Beggar: { isCompleted: () => true },
+                Farmer: { isCompleted: () => true },
+                Mage: { isCompleted: () => false },
+                Knight: { isCompleted: () => true },
+            },
+        },
+        isAutomationRunning: () => true,
+        jobCategories: { Common: ["Beggar", "Farmer"], Military: ["Knight"], Magic: ["Mage"] },
+    };
+    const advise = evaluate("selectBestCareer", ctx);
+    assert.equal(advise(), true);
+    assert.equal(ctx.gameData.currentJob, knight);
+    assert.equal(advise(), false);
+});
+
+test("guild steward maintains expense and coin buffers while improving lifestyle", () => {
+    const item = (name, expense) => ({ name, getExpense: () => expense });
+    const homeless = item("Homeless", 0), tent = item("Tent", 15);
+    const hut = item("Wooden hut", 100), palace = item("Palace", 700);
+    const book = item("Book", 10), sword = item("Sword", 80), butler = item("Butler", 200);
+    const items = { Homeless: homeless, Tent: tent, "Wooden hut": hut, Palace: palace,
+        Book: book, Sword: sword, Butler: butler };
+    const ctx = {
+        gameData: {
+            coins: 50000, currentProperty: tent, currentMisc: [], itemData: items,
+            requirements: Object.fromEntries(Object.keys(items).map(k => [k, { isCompleted: () => true }])),
+        },
+        itemCategories: { Properties: ["Homeless", "Tent", "Wooden hut", "Palace"],
+            Misc: ["Book", "Sword", "Butler"] },
+        isAutomationRunning: () => true,
+        getIncome: () => 500,
+    };
+    ctx.getExpense = () => ctx.gameData.currentProperty.getExpense() +
+        ctx.gameData.currentMisc.reduce((total, x) => total + x.getExpense(), 0);
+    const steward = evaluate("manageLifestyle", ctx);
+    assert.equal(steward(), true);
+    assert.equal(ctx.gameData.currentProperty, hut);
+    assert.deepEqual(ctx.gameData.currentMisc.map(x => x.name), ["Book", "Sword"]);
+    assert.ok(ctx.getExpense() <= ctx.getIncome() / 2);
+    assert.equal(ctx.gameData.coins, 50000, "Selecting upkeep-based items should not deduct one-off purchase coins");
+    assert.equal(steward(), false, "No repeat purchases or duplicates");
+    ctx.isAutomationRunning = () => false;
+    ctx.gameData.currentProperty = tent;
+    assert.equal(steward(), false);
+    assert.equal(ctx.gameData.currentProperty, tent);
+});
+
+test("rebirth resets paid automation while preserving original job and skill rules", () => {
+    const rebirthSource = extract("rebirthReset");
+    assert.ok(rebirthSource.includes("gameData.automation ="));
+    assert.match(rebirthSource, /purchased: false/);
+    assert.match(rebirthSource, /enabled: false/);
+    assert.ok(rebirthSource.includes("gameData.days = 365 * 14"));
+    assert.ok(rebirthSource.includes('gameData.currentJob = gameData.taskData["Beggar"]'));
+});
+
+test("Phase 2 adds no offline catch-up, age advancement, or real-world timestamp rewards", () => {
+    assert.match(index, /id="automationTab"/);
+    assert.match(index, /id="buyAutoShop"/);
+    assert.match(index, /id="buyAutoCareer"/);
+    assert.match(index, /No offline earnings or aging are added/);
+    assert.doesNotMatch(source, /offlineEarnings|offlineProgress|offlineDays|lastPlayedAt/);
+});
