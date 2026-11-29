@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const text=fs.readFileSync("js/world-activities.js","utf8");
 const main=fs.readFileSync("js/main.js","utf8");
-const html=fs.readFileSync("index.html","utf8");
+const html=fs.readFileSync("index.html","utf8").replace(/\?v=[^"]+/g,"");
 const migrationScript=fs.readFileSync("js/save-migrations.js","utf8");
 const context={};vm.runInNewContext(text,context);
 const World=context.ProgressKnightWorld;

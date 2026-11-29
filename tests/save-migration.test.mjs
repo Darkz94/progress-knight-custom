@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const script = fs.readFileSync("js/save-migrations.js", "utf8");
 const gameScript = fs.readFileSync("js/main.js", "utf8");
-const html = fs.readFileSync("index.html", "utf8");
+const html = fs.readFileSync("index.html", "utf8").replace(/\?v=[^"]+/g,"");
 
 const globals = {};
 vm.runInNewContext(script, globals);

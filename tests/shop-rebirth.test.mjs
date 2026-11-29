@@ -6,7 +6,7 @@ import vm from "node:vm";
 const shopCode=fs.readFileSync("js/shop-expansion.js","utf8");
 const uiCode=fs.readFileSync("js/shop-expansion-ui.js","utf8");
 const main=fs.readFileSync("js/main.js","utf8");
-const html=fs.readFileSync("index.html","utf8");
+const html=fs.readFileSync("index.html","utf8").replace(/\?v=[^"]+/g,"");
 const economyCode=fs.readFileSync("js/estates-companions.js","utf8");
 const migrationCode=fs.readFileSync("js/save-migrations.js","utf8");
 const ctx={};

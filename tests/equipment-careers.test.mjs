@@ -6,7 +6,7 @@ import vm from "node:vm";
 const gearSource = fs.readFileSync("js/equipment.js", "utf8");
 const gameSource = fs.readFileSync("js/main.js", "utf8");
 const migrationSource = fs.readFileSync("js/save-migrations.js", "utf8");
-const html = fs.readFileSync("index.html", "utf8");
+const html = fs.readFileSync("index.html", "utf8").replace(/\?v=[^"]+/g,"");
 const globals = {};
 vm.runInNewContext(gearSource, globals);
 const Gear = globals.ProgressKnightEquipment;
