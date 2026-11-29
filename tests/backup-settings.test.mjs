@@ -153,7 +153,8 @@ test("Selected version downloads exact original bytes without changing browser s
     h.scope.refreshRecoveryBackups();
     h.scope.downloadSelectedRecoveryBackup();
     assert.equal(h.blobs.length,1);
-    assert.deepEqual(h.blobs[0].parts,[raw]);
+    assert.equal(h.blobs[0].parts.length,1);
+    assert.equal(h.blobs[0].parts[0],raw);
     assert.equal(h.blobs[0].options.type,"application/json");
     assert.equal(h.links.length,1);
     assert.equal(h.links[0].download,"progress-knight-recovery-v2.json");
