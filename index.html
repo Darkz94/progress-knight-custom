@@ -116,6 +116,7 @@
                 <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Jobs</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Skills</div>
                 <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Shop</div>
+                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'automationTab')">Automation</div>
                 <div class="w3-button w3-bar-item tabButton" id="rebirthTabButton" onClick="setTab(this, 'rebirth')">Amulet</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'settings')">Settings</div>
             </nav>
@@ -227,6 +228,30 @@
                     </table>
                 </div>
 
+                <div class="tab" id="automationTab">
+                    <div class="automation-intro">
+                        <h2>Guild Automation</h2>
+                        <p>Hire helpers with coins earned during this life. Purchases reset when you rebirth. Your regular Auto-promote and Auto-learn still unlock for free at age 20.</p>
+                        <p class="automation-note">Helpers only work while the game is open, unpaused and your character is alive. No offline earnings or aging are added.</p>
+                    </div>
+                    <div class="automation-grid">
+                        <article class="automation-card">
+                            <div class="automation-card-head"><span class="automation-icon">🏠</span><strong>Guild Steward</strong></div>
+                            <p>Automatically selects improved housing and useful equipment, but only when your income can comfortably support the daily expenses.</p>
+                            <p class="automation-price">25,000 coins</p>
+                            <button class="w3-button button automation-purchase" id="buyAutoShop" onclick="buyAutomation('shop')">Hire Steward</button>
+                            <button class="w3-button button automation-toggle" id="toggleAutoShop" onclick="toggleAutomation('shop')" hidden>Enabled</button>
+                        </article>
+                        <article class="automation-card">
+                            <div class="automation-card-head"><span class="automation-icon">⚔️</span><strong>Career Advisor</strong></div>
+                            <p>Automatically takes the highest-paying career you have unlocked, across common work, military and magic.</p>
+                            <p class="automation-price">75,000 coins</p>
+                            <button class="w3-button button automation-purchase" id="buyAutoCareer" onclick="buyAutomation('career')">Hire Advisor</button>
+                            <button class="w3-button button automation-toggle" id="toggleAutoCareer" onclick="toggleAutomation('career')" hidden>Enabled</button>
+                        </article>
+                    </div>
+                    <p id="automationStatus" class="automation-status" role="status" aria-live="polite"></p>
+                </div>
                 <div class="tab" id="rebirth">
                     <ul>
                         <li style="margin: 8px;">
