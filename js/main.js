@@ -20,7 +20,6 @@ var gameData = {
         shop: { purchased: false, enabled: false },
         career: { purchased: false, enabled: false },
     },
-    studyPlanner: { enabled: false, entries: {} },
     achievements: { completed: {} },
     equipment: { owned: {}, equipped: { weapon: null, armour: null, tool: null, accessory: null } },
     contracts: { active: [], completed: [], lifetimeCompleted: 0 },
@@ -821,47 +820,25 @@ function autoPromote() {
 
 function checkSkillSkipped(skill) {
     var row = document.getElementById("row " + skill.name)
-    var isSkillSkipped = row && row.getElementsByClassName("checkbox")[0].checked
-    var plannerEntry = gameData.studyPlanner && gameData.studyPlanner.entries &&
-        gameData.studyPlanner.entries[skill.name]
-    return !!(isSkillSkipped || (gameData.studyPlanner && gameData.studyPlanner.enabled &&
-        plannerEntry && plannerEntry.skipped))
+    return !!(row && row.getElementsByClassName("checkbox")[0].checked)
 }
 
 function setSkillWithLowestMaxXp() {
-    if (gameData.studyPlanner && gameData.studyPlanner.enabled) {
-        var candidates = []
-        for (const name of Object.keys(skillBaseData)) {
-            var skill = gameData.taskData[name]
-            var rule = gameData.requirements[name]
-            candidates.push({
-                name: name, level: skill.level, unlocked: !!(rule && rule.isCompleted()),
-                skipped: checkSkillSkipped(skill)
-            })
-        }
-        var nextName = ProgressKnightFeatures.StudyPlanner.pickSkill(gameData.studyPlanner, candidates)
-        // A completed plan stops selecting skills instead of training an unwanted fallback.
-        skillWithLowestMaxXp = nextName ? gameData.taskData[nextName] : null
-        return
-    }
+    // Original Auto-learn: pick the lowest-level unlocked, non-skipped skill.
+    // Saved planner preferences from previous versions are ignored.
     var xpDict = {}
-
-    for (skillName in gameData.taskData) {
+    for (const skillName of Object.keys(skillBaseData)) {
         var skill = gameData.taskData[skillName]
         var requirement = gameData.requirements[skillName]
-        if (skill instanceof Skill && requirement.isCompleted() && !checkSkillSkipped(skill)) {
-            xpDict[skill.name] = skill.level //skill.getMaxXp() / skill.getXpGain()
-        }
+        if (skill instanceof Skill && requirement && requirement.isCompleted() &&
+            !checkSkillSkipped(skill)) xpDict[skill.name] = skill.level
     }
-
-    // Objects cannot be compared to {} by value. Always choose a safe unlocked fallback.
     if (Object.keys(xpDict).length === 0) {
         skillWithLowestMaxXp = gameData.taskData["Concentration"]
         return
     }
-
-    var skillName = getKeyOfLowestValueFromDict(xpDict)
-    skillWithLowestMaxXp = gameData.taskData[skillName]
+    var nextName = getKeyOfLowestValueFromDict(xpDict)
+    skillWithLowestMaxXp = gameData.taskData[nextName]
 }
 
 function getKeyOfLowestValueFromDict(dict) {
@@ -890,137 +867,6 @@ function autoLearn() {
     gameData.currentSkill = skillWithLowestMaxXp
 }
 
-
-// Study Planner: saved goals only change skill selection while Auto-learn is enabled.
-function ensureStudyPlannerState() {
-    gameData.studyPlanner = ProgressKnightFeatures.StudyPlanner.normalize(
-        gameData.studyPlanner, Object.keys(skillBaseData))
-    if (!gameData.achievements || typeof gameData.achievements !== "object" ||
-        !gameData.achievements.completed || typeof gameData.achievements.completed !== "object") {
-        gameData.achievements = { completed: {} }
-    }
-}
-
-function setStudyPlannerEnabled(enabled) {
-    gameData.studyPlanner.enabled = enabled === true
-    saveGameData()
-    setSkillWithLowestMaxXp()
-    renderStudyPlannerStatus()
-}
-
-function updateStudyPlannerSetting(name, field, value) {
-    if (!Object.prototype.hasOwnProperty.call(skillBaseData, name)) return
-    var entry = gameData.studyPlanner.entries[name]
-    if (!entry || !["priority", "target", "skipped"].includes(field)) return
-    if (field === "skipped") {
-        entry.skipped = value === true
-    } else {
-        var parsed = Number(value)
-        if (!Number.isInteger(parsed)) return
-        if (field === "priority" && parsed >= 0 && parsed <= 2) entry.priority = parsed
-        if (field === "target" && parsed >= 0 && parsed <= 100000) entry.target = parsed
-    }
-    saveGameData()
-    setSkillWithLowestMaxXp()
-    renderStudyPlannerStatus()
-}
-
-function renderStudyPlanner() {
-    var holder = document.getElementById("studyPlannerList")
-    var enabled = document.getElementById("studyPlannerEnabled")
-    if (!holder || !enabled) return
-    enabled.checked = gameData.studyPlanner.enabled
-    holder.replaceChildren()
-
-    for (const [categoryName, names] of Object.entries(skillCategories)) {
-        var header = document.createElement("h3")
-        header.className = "planner-category"
-        header.textContent = categoryName
-        holder.appendChild(header)
-        for (const name of names) {
-            var entry = gameData.studyPlanner.entries[name]
-            var row = document.createElement("div")
-            row.className = "planner-row"
-            var caption = document.createElement("div")
-            caption.className = "planner-skill"
-            var title = document.createElement("strong")
-            title.textContent = name
-            var progress = document.createElement("small")
-            progress.id = "planner-progress-" + removeSpaces(name)
-            caption.append(title, progress)
-            row.appendChild(caption)
-
-            var priorityLabel = document.createElement("label")
-            priorityLabel.textContent = "Priority"
-            var priority = document.createElement("select")
-            priority.setAttribute("aria-label", name + " priority")
-            for (const [value, text] of [["0", "Low"], ["1", "Normal"], ["2", "High"]]) {
-                var option = document.createElement("option")
-                option.value = value
-                option.textContent = text
-                priority.appendChild(option)
-            }
-            priority.value = String(entry.priority)
-            priority.addEventListener("change", function() {
-                updateStudyPlannerSetting(name, "priority", priority.value)
-            })
-            priorityLabel.appendChild(priority)
-            row.appendChild(priorityLabel)
-
-            var targetLabel = document.createElement("label")
-            targetLabel.textContent = "Target level"
-            var target = document.createElement("input")
-            target.type = "number"
-            target.min = "0"
-            target.max = "100000"
-            target.step = "1"
-            target.value = String(entry.target)
-            target.setAttribute("aria-label", name + " target level; zero means unlimited")
-            target.addEventListener("change", function() {
-                var parsed = Number(target.value)
-                if (!Number.isInteger(parsed) || parsed < 0 || parsed > 100000) {
-                    target.value = String(entry.target)
-                    return
-                }
-                updateStudyPlannerSetting(name, "target", parsed)
-            })
-            targetLabel.appendChild(target)
-            row.appendChild(targetLabel)
-
-            var skipLabel = document.createElement("label")
-            skipLabel.className = "planner-skip"
-            var skip = document.createElement("input")
-            skip.type = "checkbox"
-            skip.checked = entry.skipped
-            skip.setAttribute("aria-label", "Exclude " + name + " from planner")
-            skip.addEventListener("change", function() {
-                updateStudyPlannerSetting(name, "skipped", skip.checked)
-            })
-            skipLabel.append(skip, document.createTextNode("Exclude"))
-            row.appendChild(skipLabel)
-            holder.appendChild(row)
-        }
-    }
-    renderStudyPlannerStatus()
-}
-
-function renderStudyPlannerStatus() {
-    var status = document.getElementById("studyPlannerStatus")
-    if (!status) return
-    var active = gameData.studyPlanner && gameData.studyPlanner.enabled
-    var selection = skillWithLowestMaxXp
-    status.textContent = !active ? "Planner disabled — original Auto-learn behaviour is unchanged." :
-        !autoLearnElement.checked ? "Planner ready. Enable Auto-learn in the sidebar (unlocks at age 20)." :
-        selection ? "Next skill: " + selection.name + ". Auto-learn will follow your priorities." :
-        "All eligible targets are reached or excluded. Auto-learn has no next target."
-    for (const name of Object.keys(skillBaseData)) {
-        var progress = document.getElementById("planner-progress-" + removeSpaces(name))
-        if (!progress) continue
-        var skill = gameData.taskData[name]
-        var entry = gameData.studyPlanner.entries[name]
-        progress.textContent = "Level " + skill.level + (entry.target ? " / " + entry.target : " · no target")
-    }
-}
 
 // Achievements award titles and points only. No XP, income or time effects.
 function updateAchievements() {
@@ -1083,7 +929,6 @@ function updateAchievementProgress() {
 
 function progressionTick() {
     setSkillWithLowestMaxXp()
-    renderStudyPlannerStatus()
     updateAchievements()
     refreshEquipmentUI()
     renderWorldPanels()
@@ -1868,17 +1713,11 @@ function update() {
     increaseDays()
     ensureActiveTasksAreUnlocked()
     autoPromote()
-    // Re-evaluate target levels during active play so a completed target stops
-    // training immediately, rather than continuing until the next second tick.
-    var plannerTraining = gameData.studyPlanner && gameData.studyPlanner.enabled &&
-        autoLearnElement.checked && gameData.requirements["Automation"] &&
-        gameData.requirements["Automation"].isCompleted()
-    if (plannerTraining) setSkillWithLowestMaxXp()
     autoLearn()
     var balanceBeforeJob = gameData.coins
     doCurrentTask(gameData.currentJob)
     var earnedFromJob = Math.max(0, gameData.coins - balanceBeforeJob)
-    if (!plannerTraining || skillWithLowestMaxXp) doCurrentTask(gameData.currentSkill)
+    doCurrentTask(gameData.currentSkill)
     // Business earnings and companion experience advance only with the active
     // in-game tick. Never replay time away from the browser.
     var advancedDays = gameData.days - previousDays
@@ -2219,7 +2058,6 @@ for (key in gameData.requirements) {
 
 loadGameData()
 ensureAutomationState()
-ensureStudyPlannerState()
 ensureEquipmentState()
 ProgressKnightWorld.prepare(gameData)
 ProgressKnightEconomy.prepare(gameData)
@@ -2232,7 +2070,6 @@ setTab(jobTabButton, "jobs")
 
 update()
 renderAutomation()
-renderStudyPlanner()
 renderAchievements()
 renderEquipment()
 mountEconomyPanels()
