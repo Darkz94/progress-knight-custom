@@ -192,7 +192,7 @@
         if(!entry || progress(game,entry)<c.goal)return {ok:false,message:"Contract is not complete."};
         // A coin-only reward never inserts forged XP, items, or offline time.
         if(!positive(game.coins)||game.coins > MAX_SAFE_COINS-c.reward)
-            return {ok:false,message:"Coins cannot be safely updated."};
+            return {ok:false,message:"Balance cannot be safely updated."};
         game.coins+=c.reward;
         state.active=state.active.filter(function(x){return x.id!==id;});
         state.completed.push(id);
@@ -215,7 +215,7 @@
         if(!choice)return {ok:false,message:"Unknown event choice."};
         if(!positive(game.coins) || game.coins+choice.coins<0 ||
             game.coins+choice.coins>MAX_SAFE_COINS)
-            return {ok:false,message:choice.coins<0?"Not enough coins for that choice.":"Cannot safely change coin balance."};
+            return {ok:false,message:choice.coins<0?"Insufficient funds for that choice.":"Cannot safely change coin balance."};
         game.coins+=choice.coins;
         if(choice.boost) {
             game.lifeEvents.boost={

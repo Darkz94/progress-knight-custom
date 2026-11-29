@@ -69,7 +69,7 @@
         if (!game || !game.equipment) return {ok:false, reason:"Equipment is not initialized."};
         if (Object.prototype.hasOwnProperty.call(game.equipment.owned, id)) return {ok:false, reason:"Already owned."};
         if (!unlocked(item, game.taskData)) return {ok:false, reason:"Unlock required: " + unlockText(item)};
-        if (!Number.isFinite(game.coins) || game.coins < item.cost) return {ok:false, reason:"Not enough coins."};
+        if (!Number.isFinite(game.coins) || game.coins < item.cost) return {ok:false, reason:"Insufficient funds."};
         game.coins -= item.cost;
         game.equipment.owned[id] = 0;
         if (!game.equipment.equipped[item.slot]) game.equipment.equipped[item.slot] = id;
@@ -83,7 +83,7 @@
         const level = game.equipment.owned[id];
         const cost = upgradeCost(item, level);
         if (cost === null) return {ok:false, reason:"Maximum upgrade level reached."};
-        if (!Number.isFinite(game.coins) || game.coins < cost) return {ok:false, reason:"Not enough coins to upgrade."};
+        if (!Number.isFinite(game.coins) || game.coins < cost) return {ok:false, reason:"Insufficient funds to upgrade."};
         game.coins -= cost;
         game.equipment.owned[id] = level + 1;
         return {ok:true, reason:item.name + " upgraded to +" + (level + 1) + "."};
