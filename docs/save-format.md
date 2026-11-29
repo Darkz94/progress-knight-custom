@@ -1,18 +1,18 @@
 # Progress Knight Custom — save format and migration rules
 
 **Save location:** Browser `localStorage["gameDataSave"]` (unchanged from the original game).  
-**Current save schema version:** `saveVersion: 1`.  
-**Legacy saves:** A missing `saveVersion` indicates the original / pre-migration format (version 0).
+**Current save schema version:** `saveVersion: 2`.  
+**Legacy saves:** A missing `saveVersion` means original version 0. The previous foundation format was version 1; both are supported.
 
 ## What is preserved
 
-The migration retains valid coins, character age in game days, evil, previous rebirth counts, current job/skill/property/misc selection, individual task XP/level/maxLevel, completed requirements, and existing purchased automation. New tasks, items, and requirements are initialized from the current game definitions. Current requirement definitions always take precedence over old serialized DOM elements.
+The migration retains valid coins, character age in game days, evil, previous rebirth counts, current job/skill/property/misc selection, individual task XP/level/maxLevel, completed requirements, existing purchased automation, Study Planner preferences and earned achievements. New tasks, items, and requirements are initialized from the current game definitions. Current requirement definitions always take precedence over old serialized DOM elements.
 
 **No timestamp-based catch-up or offline advancement exists.** Closing the browser still stops in-game work and aging.
 
 ## Recovery
 
-Before migrating a version 0 save, the exact original JSON string is copied to `localStorage["pk-save-backup-v0"]`. That recovery slot is never overwritten automatically. Players can download it from **Settings > Save & backup > Download pre-upgrade backup**. Other backup/export controls remain available.
+Before migrating a version 0 save, its exact JSON is copied to `localStorage["pk-save-backup-v0"]`. Before migrating a version 1 save, its exact JSON is copied to `localStorage["pk-save-backup-v1"]`. Neither recovery slot is overwritten automatically. Players can download either version separately from **Settings > Save & backup**. Other export/import controls remain available.
 
 If the browser cannot create that recovery copy, the original save stays untouched and autosaving is blocked. If a save is malformed, has damaged task/item records, or declares a future schema version, the original stays untouched and autosaving is blocked; the existing **Download backup file** button exports the raw unmodified string to a text file.
 
@@ -32,4 +32,4 @@ The current code uses a standalone pure `js/save-migrations.js` module so migrat
 
 ## Future work
 
-Study Planner and Achievements will add new fields and corresponding migration tests. Their development belongs in separate feature branches, after this foundation release.
+Study Planner and Achievements are implemented in Phase 3 with version-2 migration coverage. See [Study Planner and Achievements](study-planner-achievements.md) for the rules. Future systems should follow the same backward-compatible process.

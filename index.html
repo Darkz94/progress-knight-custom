@@ -115,9 +115,11 @@
             <nav class="panel game-tabs" aria-label="Game sections">
                 <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Jobs</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Skills</div>
+                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'studyPlannerTab')">Study Planner</div>
                 <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Shop</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'automationTab')">Automation</div>
                 <div class="w3-button w3-bar-item tabButton" id="rebirthTabButton" onClick="setTab(this, 'rebirth')">Amulet</div>
+                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'achievementsTab')">Achievements</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'settings')">Settings</div>
             </nav>
 
@@ -223,6 +225,18 @@
                     </table>
                 </div>
 
+                <div class="tab" id="studyPlannerTab">
+                    <section class="feature-intro">
+                        <h2>Study Planner</h2>
+                        <p>Choose the skills you want Auto-learn to train. High-priority skills are trained first; within the same priority, the lowest-level eligible skill wins.</p>
+                        <p>Set a target level or leave it at <strong>0 for unlimited</strong>. Excluded, locked or completed skills are skipped. Regular Auto-learn remains available.</p>
+                        <label class="feature-switch"><input id="studyPlannerEnabled" type="checkbox" onchange="setStudyPlannerEnabled(this.checked)"> Use my Study Planner</label>
+                        <p id="studyPlannerStatus" class="feature-status" role="status" aria-live="polite"></p>
+                        <p class="feature-help">The planner never adds XP or advances time on its own. Auto-learn unlocks under the original age-20 rules, and closing the game stops progression.</p>
+                    </section>
+                    <div id="studyPlannerList" class="planner-list"></div>
+                </div>
+
                 <div class="tab" id="shop">
                     <table id="itemTable" class="w3-table w3-bordered">
                     </table>
@@ -252,6 +266,17 @@
                     </div>
                     <p id="automationStatus" class="automation-status" role="status" aria-live="polite"></p>
                 </div>
+                <div class="tab" id="achievementsTab">
+                    <section class="feature-intro">
+                        <h2>Achievements & Milestones</h2>
+                        <p>Complete goals across careers, skills, wealth, rebirth and longevity. Earn achievement points and titles for recognition.</p>
+                        <p class="feature-help">Achievement rewards are cosmetic only; no extra income, XP or lifespan bonuses are granted. Earned achievements survive rebirths.</p>
+                        <p id="achievementSummary" class="achievement-summary"></p>
+                        <p id="achievementNotice" class="feature-status" role="status" aria-live="polite"></p>
+                    </section>
+                    <div id="achievementList" class="achievement-grid"></div>
+                </div>
+
                 <div class="tab" id="rebirth">
                     <ul>
                         <li style="margin: 8px;">
@@ -310,7 +335,8 @@
                             </div>
                             <div class="save-actions backup-actions">
                                 <button class="w3-button button" onClick="downloadSaveFile()">Download backup file</button>
-                                <button class="w3-button button" onClick="downloadLegacyBackup()">Download pre-upgrade backup</button>
+                                <button class="w3-button button" onClick="downloadLegacyBackup()">Download original v0 backup</button>
+                                <button class="w3-button button" onClick="downloadPreviousBackup()">Download previous v1 backup</button>
                                 <label class="backup-file-label">Restore backup file
                                     <input type="file" accept=".json,application/json" onchange="importSaveFile(this)" aria-label="Restore Progress Knight save from JSON file">
                                 </label>
@@ -342,6 +368,7 @@
 <script type="text/javascript" src="js/HackTimer.js"></script>
 <script type="text/javascript" src="js/classes.js"></script>
 <script type="text/javascript" src="js/save-migrations.js"></script>
+<script type="text/javascript" src="js/progression-features.js"></script>
 <script type="text/javascript" src="js/main.js"></script>
 
 </html>
