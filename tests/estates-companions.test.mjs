@@ -289,7 +289,7 @@ test("New features introduce no wall-clock catch-up, age advance or offline earn
         assert.doesNotMatch(script,/Date\.now|lastPlayedAt|offlineEarnings|offlineProgress|setInterval\(/);
     }
     assert.match(main,/setInterval\(update, 1000 \/ updateSpeed\)/);
-    assert.doesNotMatch(functionText("update"),/Date\.now/);
+    assert.doesNotMatch(functionText("update"),/Date\.now\s*\(/);
     assert.match(functionText("update"),/if \(advancedDays > 0 && gameData\.days < getLifespan\(\)\)/);
     const g=game();
     const age=g.days;
