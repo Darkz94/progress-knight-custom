@@ -138,14 +138,16 @@ test("skill contracts count only levels earned after acceptance", () => {
     g.taskData.Concentration.level=31;
     assert.equal(World.progress(g,e),6);
     g.taskData.Concentration.level=35;
-    assert.equal(World.progress(g,e),10);
+    assert.equal(World.progress(g,e),World.contractTerms(g,World.CONTRACTS.find(c=>c.id===e.id),e).goal);
 });
 
 test("claims award coins once, free a slot, and cannot be repeated", () => {
     const g=game(0);
     assert.equal(World.accept(g,"beggars-round").ok,true);
-    tick(g,90,"Beggar",0);
-    const reward=World.CONTRACTS.find(c=>c.id==="beggars-round").reward;
+    const definition=World.CONTRACTS.find(c=>c.id==="beggars-round");
+    const terms=World.contractTerms(g,definition,g.contracts.active[0]);
+    tick(g,terms.goal,"Beggar",0);
+    const reward=terms.reward;
     assert.equal(World.claim(g,"beggars-round").ok,true);
     assert.equal(g.coins,reward);
     assert.equal(g.contracts.active.length,0);
