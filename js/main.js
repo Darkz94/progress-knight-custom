@@ -1,5 +1,5 @@
 var gameData = {
-    saveVersion: 4,
+    saveVersion: 5,
     taskData: {},
     itemData: {},
 
@@ -26,6 +26,8 @@ var gameData = {
     contracts: { active: [], completed: [], lifetimeCompleted: 0 },
     lifeEvents: { pending: null, nextAtDay: 365 * 14 + 270, lastEventId: null,
         boost: null, lifetimeResolved: 0 },
+    businesses: { owned: {}, lifetimeRevenue: 0 },
+    companions: { roster: {}, lifetimeHired: 0 },
 }
 
 var tempData = {}
@@ -280,10 +282,16 @@ function addMultipliers() {
             task.xpMultipliers.push(function() {
                 return ProgressKnightWorld.multiplier(gameData, "jobXp")
             })
+            task.xpMultipliers.push(function() {
+                return ProgressKnightEconomy.multiplier(gameData, "jobXp")
+            })
             if (jobCategories["Guild Professions"].includes(task.name) ||
                 jobCategories["Common work"].includes(task.name)) {
                 task.xpMultipliers.push(function() {
                     return ProgressKnightEquipment.multiplier(gameData, "commonXp")
+                })
+                task.xpMultipliers.push(function() {
+                    return ProgressKnightEconomy.multiplier(gameData, "commonXp")
                 })
             }
         } else if (task instanceof Skill) {
@@ -292,6 +300,9 @@ function addMultipliers() {
             })
             task.xpMultipliers.push(function() {
                 return ProgressKnightWorld.multiplier(gameData, "skillXp")
+            })
+            task.xpMultipliers.push(function() {
+                return ProgressKnightEconomy.multiplier(gameData, "skillXp")
             })
         }
 
@@ -312,6 +323,9 @@ function addMultipliers() {
             task.xpMultipliers.push(function() {
                 return ProgressKnightEquipment.multiplier(gameData, "militaryXp")
             })
+            task.xpMultipliers.push(function() {
+                return ProgressKnightEconomy.multiplier(gameData, "militaryXp")
+            })
             task.incomeMultipliers.push(getBindedTaskEffect("Strength"))
             task.xpMultipliers.push(getBindedTaskEffect("Battle tactics"))
             task.xpMultipliers.push(getBindedItemEffect("Steel longsword"))
@@ -320,9 +334,15 @@ function addMultipliers() {
             task.xpMultipliers.push(getBindedItemEffect("Dumbbells"))
         } else if (skillCategories["Magic"].includes(task.name)) {
             task.xpMultipliers.push(getBindedItemEffect("Sapphire charm"))
+            task.xpMultipliers.push(function() {
+                return ProgressKnightEconomy.multiplier(gameData, "magicXp")
+            })
         } else if (jobCategories["The Arcane Association"].includes(task.name) ||
             jobCategories["High Arcana"].includes(task.name)) {
             task.xpMultipliers.push(getBindedTaskEffect("Mana control"))
+            task.xpMultipliers.push(function() {
+                return ProgressKnightEconomy.multiplier(gameData, "magicXp")
+            })
         } else if (skillCategories["Dark magic"].includes(task.name)) {
             task.xpMultipliers.push(getEvil)
         }
@@ -418,6 +438,7 @@ function getExpense() {
     for (misc of gameData.currentMisc) {
         expense += misc.getExpense()
     }
+    expense += ProgressKnightEconomy.dailyExpenses(gameData)
     return expense
 }
 
@@ -425,6 +446,8 @@ function goBankrupt() {
     gameData.coins = 0
     gameData.currentProperty = gameData.itemData["Homeless"]
     gameData.currentMisc = []
+    // Retain invested assets and training, but stop all wages and upkeep.
+    ProgressKnightEconomy.suspendOnBankruptcy(gameData)
 }
 
 function setTab(element, selectedTab) {
@@ -748,13 +771,13 @@ function doCurrentTask(task) {
 }
 
 function getIncome() {
-    var income = 0
-    income += gameData.currentJob.getIncome()
-    return income
+    // Gross income for the existing sidebar and lifestyle automation.
+    return gameData.currentJob.getIncome() + ProgressKnightEconomy.dailyRevenue(gameData)
 }
 
 function increaseCoins() {
-    var coins = applySpeed(getIncome())
+    // Contracts count job earnings only, not income from owned businesses.
+    var coins = applySpeed(gameData.currentJob.getIncome())
     gameData.coins += coins
 }
 
