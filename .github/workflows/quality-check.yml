@@ -31,6 +31,10 @@ jobs:
           node --check js/progression-features.js
           node --check js/equipment.js
           node --check js/world-activities.js
+          node --check js/estates-companions.js
+          node --check js/economy-ui.js
+          node --check tests/estates-companions.test.mjs
+          node --check tests/economy-ui.test.mjs
           node --check tests/world-activities.test.mjs
           node --check tests/equipment-careers.test.mjs
           node --check tests/features.test.mjs

@@ -141,7 +141,7 @@ test("Equipment labels and contract rewards use the same denomination helper", (
 });
 
 test("This release does not alter saved currency, prices or offline rules", () => {
-    assert.match(main, /saveVersion: 4,/);
+    assert.match(main, /saveVersion: 5,/);
     assert.match(main, /const GAME_SAVE_KEY = "gameDataSave"/);
     assert.doesNotMatch(main, /offlineEarnings|offlineProgress|lastPlayedAt/);
     assert.doesNotMatch(equipment, /cost\s*\*\s*100|priceExchangeRate/);

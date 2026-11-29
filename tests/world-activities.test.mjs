@@ -17,7 +17,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 
 function game(coins = 1000000) {
     const g = {
-        saveVersion:4,days:5110,coins,evil:0,paused:false,
+        saveVersion:5,days:5110,coins,evil:0,paused:false,
         taskData: {
             Beggar:{name:"Beggar",level:12,maxLevel:12,xp:0},
             Farmer:{name:"Farmer",level:2,maxLevel:2,xp:0},
@@ -309,14 +309,14 @@ test("rebirth clears unfinished contracts and pending encounters, preserving lif
         "Event cooldown must restart after resetting to the new character's age.");
 });
 
-test("version-3 migration initializes v4 world state but preserves all older data", () => {
+test("version-3 migration still preserves world state with v5 saves", () => {
     const defaults={coins:0,days:5110,taskData:{
         Beggar:{name:"Beggar",baseData:{name:"Beggar",income:5},id:"row Beggar",
             level:0,maxLevel:0,xp:0,xpMultipliers:[],incomeMultipliers:[]}},
         itemData:{Homeless:{name:"Homeless",baseData:{name:"Homeless"},id:"row Homeless",expenseMultipliers:[]}},
         requirements:{Beggar:{type:"task",completed:true,elements:[],requirements:[]}},
         currentJob:{name:"Beggar"},currentSkill:{name:"Concentration"},currentProperty:{name:"Homeless"},
-        currentMisc:[],saveVersion:4};
+        currentMisc:[],saveVersion:5};
     const old=JSON.parse(JSON.stringify(defaults));
     old.saveVersion=3;
     old.coins=456789;
@@ -325,14 +325,14 @@ test("version-3 migration initializes v4 world state but preserves all older dat
     const m=Saves.migrateSave(old,defaults);
     assert.equal(m.upgraded,true);
     assert.equal(m.fromVersion,3);
-    assert.equal(m.data.saveVersion,4);
+    assert.equal(m.data.saveVersion,5);
     assert.equal(m.data.coins,456789);
     assert.equal(m.data.taskData.Beggar.level,250);
     assert.equal(m.data.contracts.active.length,0);
     assert.equal(m.data.lifeEvents.nextAtDay,old.days+World.EVENT_GAP_DAYS);
 });
 
-test("version-4 saves round-trip active contract progress, completed IDs and pending events", () => {
+test("version-5 saves round-trip active contract progress, completed IDs and pending events", () => {
     const g=game();
     World.accept(g,"concentration-training");
     g.taskData.Concentration.level+=3;

@@ -224,3 +224,21 @@ body.dark {
 @media (max-width: 1120px) { .world-grid { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 760px) { .world-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 600px) { .world-grid { grid-template-columns: minmax(0,1fr); } }
+
+
+/* Phase 6 — active-play Investments and Companions */
+.investment-grid { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:13px; margin:16px 0; }
+.investment-card { padding:17px; min-width:0; border:1px solid var(--pk-border); border-radius:15px;
+    background:var(--pk-surface-soft); display:flex; flex-direction:column; gap:10px; }
+.investment-card .investment-heading { margin:0; color:var(--pk-ink); font-size:18px; font-weight:800; }
+.investment-card p { margin:0; color:var(--pk-muted); font-size:12px; line-height:1.5; }
+.investment-card .investment-stats { color:var(--pk-ink); font-size:13px; font-weight:700; }
+.investment-requirement { font-size:11px; }
+.investment-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; }
+.investment-actions .button { min-height:39px; flex:1 1 auto; padding:9px 11px; font-size:12px;
+    border-radius:9px; }
+.investment-actions button:disabled { opacity:.55; cursor:not-allowed; }
+.investment-actions [hidden] { display:none !important; }
+@media (max-width:1140px) { .investment-grid {grid-template-columns:minmax(0,1fr);} }
+@media (max-width:760px) { .investment-grid {grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media (max-width:620px) { .investment-grid {grid-template-columns:minmax(0,1fr);} }
