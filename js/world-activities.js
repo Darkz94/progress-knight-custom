@@ -168,7 +168,7 @@
         if (!terms || terms.coins===0) return option.label;
         // The original author-written sentence still contains the original
         // numeric amount. Replace only that one amount, never the XP bonus.
-        return option.label.replace(/[\\d,]+ coins\\b/i,
+        return option.label.replace(/[\d,]+ coins\b/i,
             Math.abs(terms.coins).toLocaleString("en-US")+" coins");
     }
     function isRecord(x) {return x !== null && typeof x === "object" && !Array.isArray(x);}
