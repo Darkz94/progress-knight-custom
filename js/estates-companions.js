@@ -26,15 +26,15 @@
         {id:"squire",name:"Squire",icon:"🛡️",description:"Assists with practical work and military training.",
             cost:35000,wage:15,effect:"jobXp",bonus:.04,unlock:{job:"Footman",level:5}},
         {id:"scholar",name:"Scholar",icon:"📚",description:"Studies alongside you and supports every skill.",
-            cost:90000,wage:45,effect:"skillXp",bonus:.05,unlock:{skill:"Concentration",level:50}},
+            cost:90000,wage:15,effect:"skillXp",bonus:.05,unlock:{skill:"Concentration",level:50}},
         {id:"mercenary",name:"Mercenary",icon:"⚔️",description:"Improves experience gained in military careers.",
             cost:250000,wage:150,effect:"militaryXp",bonus:.07,unlock:{job:"Knight",level:10}},
         {id:"apprentice-mage",name:"Apprentice Mage",icon:"🔮",description:"Helps research spellcraft and magical disciplines.",
             cost:1000000,wage:800,effect:"magicXp",bonus:.08,unlock:{job:"Apprentice mage",level:20}},
         {id:"master-artisan",name:"Master Artisan",icon:"⚒️",description:"Guides your work across the common and guild professions.",
-            cost:8000000,wage:4000,effect:"commonXp",bonus:.12,unlock:{job:"Master Craftsman",level:25}},
+            cost:8000000,wage:700,effect:"commonXp",bonus:.12,unlock:{job:"Master Craftsman",level:25}},
         {id:"royal-advisor",name:"Royal Advisor",icon:"👑",description:"Provides long-term career mentorship and training.",
-            cost:65000000,wage:25000,effect:"jobXp",bonus:.16,unlock:{job:"Commander",level:30}}
+            cost:65000000,wage:8000,effect:"jobXp",bonus:.16,unlock:{job:"Commander",level:30}}
     ]);
 
     const B_BY_ID = Object.freeze(Object.fromEntries(BUSINESSES.map(x=>[x.id,x])));
@@ -90,7 +90,10 @@
     }
     function businessUpgradePrice(definition,level) {
         if(!definition || !validLevel(level,MAX_BUSINESS_LEVEL-1))return null;
-        return Math.round(definition.cost*3.5*Math.pow(2.3,level-1));
+        // The previous 3.5×/2.3× curve made final upgrades take 45–62 in-game
+        // years to break even. Keep upgrades as meaningful investments while
+        // bringing the payback of additional net income into ~4–12 years.
+        return Math.round(definition.cost*1.5*Math.pow(1.5,level-1));
     }
     function companionTrainingPrice(definition,level) {
         if(!definition || !validLevel(level,MAX_COMPANION_LEVEL-1))return null;

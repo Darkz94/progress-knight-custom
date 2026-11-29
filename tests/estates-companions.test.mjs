@@ -89,8 +89,8 @@ test("Business net uses upkeep and upgrades have expensive capped costs",()=>{
     const g=game();
     const farm=getDef("farm");
     assert.equal(E.businessDaily(farm,1).net,30);
-    assert.equal(E.businessUpgradePrice(farm,1),87500);
-    assert.ok(E.businessUpgradePrice(farm,2)>E.businessUpgradePrice(farm,1)*2);
+    assert.equal(E.businessUpgradePrice(farm,1),37500);
+    assert.ok(E.businessUpgradePrice(farm,2)>E.businessUpgradePrice(farm,1)*1.4);
     assert.equal(E.upgradeBusiness(g,"farm").ok,false);
     assert.equal(E.buyBusiness(g,"farm").ok,true);
     const money=g.coins;
