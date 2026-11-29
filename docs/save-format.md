@@ -6,7 +6,7 @@
 
 ## What is preserved
 
-The migration retains valid coins, character age in game days, evil, previous rebirth counts, current job/skill/property/misc selection, individual task XP/level/maxLevel, completed requirements, existing purchased automation, Study Planner preferences, earned achievements, valid equipped/purchased gear, active contracts, earned contract counters, pending event choices, and valid businesses/companions with upgrades and experience. New careers, tasks, items, equipment, contracts, events, businesses, companions and requirements are initialized from the current game definitions. Current requirement definitions always take precedence over old serialized DOM elements.
+The migration retains valid coins, character age in game days, evil, previous rebirth counts, current job/skill/property/misc selection, individual task XP/level/maxLevel, completed requirements, existing purchased automation, legacy Study Planner preferences (retained for backward compatibility only; the interface and behaviour are removed), earned achievements, valid equipped/purchased gear, active contracts (including accepted skill-based reward/goal snapshots), earned contract counters, pending event choices (including income-at-spawn snapshots), and valid businesses/companions with upgrades and experience. New careers, tasks, items, equipment, contracts, events, businesses, companions and requirements are initialized from the current game definitions. Current requirement definitions always take precedence over old serialized DOM elements.
 
 **No timestamp-based catch-up or offline advancement exists.** Closing the browser still stops in-game work and aging.
 
@@ -32,4 +32,4 @@ The current code uses a standalone pure `js/save-migrations.js` module so migrat
 
 ## Future work
 
-Study Planner and Achievements launched with version-2 migration support. See [Study Planner and Achievements](study-planner-achievements.md). Equipment and careers were introduced in version 3; see [Equipment & More Careers](equipment-and-careers.md). Contracts and Life Events use version 4; see [Quests and Life Events](quests-and-life-events.md). Businesses and Companions use version 5; see [Businesses & Companions](businesses-companions.md). Future systems must follow the same backward-compatible process.
+The original Study Planner was retired; its old saved data is harmless and has no gameplay effect. Achievements continue working. See the [historical Study Planner and Achievements notes](study-planner-achievements.md). Equipment and careers were introduced in version 3; see [Equipment & More Careers](equipment-and-careers.md). Contracts and Life Events use version 4; see [Quests and Life Events](quests-and-life-events.md). Businesses and Companions use version 5; see [Businesses & Companions](businesses-companions.md). Future systems must follow the same backward-compatible process.
