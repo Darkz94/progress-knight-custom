@@ -49,7 +49,7 @@ body.dark {
 /* Four main areas instead of twelve horizontally scrolling tabs. */
 .game-tabs { grid-column: 2; grid-row: 1; display: flex; flex-direction: column;
     align-items: stretch; overflow: visible; padding: 11px; gap: 9px; }
-.game-section-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.game-section-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .game-subtabs { display: flex; flex-wrap: wrap; gap: 7px; padding: 7px 3px 0;
     border-top: 1px solid var(--pk-border); }
 .game-subtabs[hidden] { display: none !important; }
@@ -145,7 +145,7 @@ body.dark {
     .game-sidebar { padding: 15px !important; }
     .game-content { padding: 10px !important; }
     .game-tabs { padding: 9px; }
-    .game-section-nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .game-section-nav { grid-template-columns: repeat(3,minmax(0,1fr)); }
     .game-tabs .sectionButton { padding: 10px 7px; font-size: 12px; }
     .game-tabs .tabButton { min-width: 0; font-size: 12px; padding: 9px 10px; }
     .game-content table { min-width: 570px; }
