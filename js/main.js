@@ -1052,6 +1052,121 @@ function progressionTick() {
     setSkillWithLowestMaxXp()
     renderStudyPlannerStatus()
     updateAchievements()
+    refreshEquipmentUI()
+}
+
+
+/* One-life Equipment & Upgrades. Separate from the original rent-based Shop. */
+function ensureEquipmentState() {
+    gameData.equipment = ProgressKnightEquipment.normalize(gameData.equipment)
+}
+function setEquipmentStatus(message) {
+    var node = document.getElementById("equipmentStatus")
+    if (node) node.textContent = message
+}
+function transactEquipment(action, id) {
+    var outcome
+    if (action === "buy") outcome = ProgressKnightEquipment.buy(gameData, id)
+    else if (action === "upgrade") outcome = ProgressKnightEquipment.upgrade(gameData, id)
+    else if (action === "equip") outcome = ProgressKnightEquipment.equip(gameData, id)
+    else if (action === "unequip") outcome = ProgressKnightEquipment.unequip(gameData, id)
+    else return
+    if (outcome.ok) saveGameData()
+    setEquipmentStatus(outcome.reason)
+    refreshEquipmentUI()
+}
+function renderEquipment() {
+    var container = document.getElementById("equipmentCatalog")
+    if (!container) return
+    container.replaceChildren()
+    const titles = { weapon:"Weapons", armour:"Armour", tool:"Tools", accessory:"Accessories" }
+    for (const slot of ProgressKnightEquipment.SLOTS) {
+        var heading = document.createElement("h3")
+        heading.className = "gear-section-title"
+        heading.textContent = titles[slot]
+        container.appendChild(heading)
+        var grid = document.createElement("div")
+        grid.className = "gear-grid"
+        for (const item of ProgressKnightEquipment.CATALOG.filter(function(entry) {
+            return entry.slot === slot
+        })) {
+            var card = document.createElement("article")
+            card.className = "gear-card"
+            card.id = "gear-" + item.id
+            var title = document.createElement("h4")
+            title.textContent = item.icon + " " + item.name
+            var detail = document.createElement("p")
+            detail.textContent = "Tier " + item.tier + " · " + item.description
+            var req = document.createElement("p")
+            req.className = "gear-requirement"
+            req.textContent = "Unlock: " + ProgressKnightEquipment.unlockText(item)
+            var summary = document.createElement("p")
+            summary.className = "gear-stat"
+            summary.id = "gear-stat-" + item.id
+            var actions = document.createElement("div")
+            actions.className = "gear-actions"
+            for (const action of ["buy", "upgrade", "equip", "unequip"]) {
+                var button = document.createElement("button")
+                button.type = "button"
+                button.className = "w3-button button"
+                button.id = "gear-" + action + "-" + item.id
+                button.addEventListener("click", function() {
+                    transactEquipment(action, action === "unequip" ? slot : item.id)
+                })
+                actions.appendChild(button)
+            }
+            card.append(title, detail, req, summary, actions)
+            grid.appendChild(card)
+        }
+        container.appendChild(grid)
+    }
+    refreshEquipmentUI()
+}
+function refreshEquipmentUI() {
+    var container = document.getElementById("equipmentCatalog")
+    if (!container) return
+    var slots = document.getElementById("equipmentSlots")
+    if (slots) {
+        slots.replaceChildren()
+        for (const slot of ProgressKnightEquipment.SLOTS) {
+            var chip = document.createElement("div")
+            chip.className = "gear-slot"
+            var id = gameData.equipment.equipped[slot]
+            var definition = ProgressKnightEquipment.CATALOG.find(function(x) { return x.id === id })
+            var label = slot === "armour" ? "Armour" : slot[0].toUpperCase() + slot.slice(1)
+            chip.textContent = label + ": " + (definition ? definition.name : "Empty")
+            slots.appendChild(chip)
+        }
+    }
+    for (const item of ProgressKnightEquipment.CATALOG) {
+        var owned = Object.prototype.hasOwnProperty.call(gameData.equipment.owned, item.id)
+        var level = owned ? gameData.equipment.owned[item.id] : 0
+        var equipped = gameData.equipment.equipped[item.slot] === item.id
+        var canBuy = ProgressKnightEquipment.unlocked(item, gameData.taskData)
+        var upgradeCost = ProgressKnightEquipment.upgradeCost(item, level)
+        var card = document.getElementById("gear-" + item.id)
+        if (!card) continue
+        card.classList.toggle("gear-equipped", equipped)
+        var stat = document.getElementById("gear-stat-" + item.id)
+        var bonus = Math.round((item.bonus + item.step * level) * 1000) / 10
+        stat.textContent = (owned ? "Owned · Upgrade +" + level : "Not owned") +
+            " · " + bonus + "% " + item.description +
+            (equipped ? " · Equipped" : "")
+        var buy = document.getElementById("gear-buy-" + item.id)
+        var upgrade = document.getElementById("gear-upgrade-" + item.id)
+        var equip = document.getElementById("gear-equip-" + item.id)
+        var unequip = document.getElementById("gear-unequip-" + item.id)
+        buy.hidden = owned
+        buy.disabled = !canBuy || gameData.coins < item.cost
+        buy.textContent = canBuy ? "Buy · " + format(item.cost) + " coins" : "Locked"
+        upgrade.hidden = !owned || upgradeCost === null
+        upgrade.disabled = !owned || upgradeCost === null || gameData.coins < upgradeCost
+        upgrade.textContent = upgradeCost === null ? "Max level" : "Upgrade · " + format(upgradeCost) + " coins"
+        equip.hidden = !owned || equipped
+        equip.textContent = "Equip"
+        unequip.hidden = !owned || !equipped
+        unequip.textContent = "Unequip"
+    }
 }
 
 function ensureAutomationState() {
@@ -1317,7 +1432,8 @@ function rebirthReset() {
 
     gameData.coins = 0
     gameData.days = 365 * 14
-    // Hired assistants are purchases for this life, not permanent prestige perks.
+    // New equipment and paid helpers belong to this life; lifetime achievements stay.
+    gameData.equipment = ProgressKnightEquipment.blankState()
     gameData.automation = {
         shop: { purchased: false, enabled: false },
         career: { purchased: false, enabled: false },
@@ -1790,6 +1906,7 @@ for (key in gameData.requirements) {
 loadGameData()
 ensureAutomationState()
 ensureStudyPlannerState()
+ensureEquipmentState()
 restoreInterfacePreferences()
 
 setCustomEffects()
@@ -1801,6 +1918,7 @@ update()
 renderAutomation()
 renderStudyPlanner()
 renderAchievements()
+renderEquipment()
 progressionTick()
 setInterval(update, 1000 / updateSpeed)
 setInterval(saveGameData, 3000)
