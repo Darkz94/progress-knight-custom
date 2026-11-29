@@ -19,7 +19,7 @@ function makeDefaults() {
     const item = name => ({ name, id: "row " + name, baseData: { name }, expenseMultipliers: [] });
     const requirement = (type, elements) => ({ type, completed: false, elements, requirements: [{ task: "Beggar", requirement: 10 }] });
     return {
-        saveVersion: 2,
+        saveVersion: 3,
         coins: 0, days: 14 * 365, evil: 0, paused: false,
         rebirthOneCount: 0, rebirthTwoCount: 0,
         automation: { shop: { purchased: false, enabled: false }, career: { purchased: false, enabled: false } },
@@ -86,8 +86,8 @@ test("migrator is included before the game code in HTML", () => {
     const migrationIndex = html.indexOf('src="js/save-migrations.js"');
     assert.ok(migrationIndex > -1);
     assert.ok(migrationIndex < html.indexOf('src="js/main.js"'));
-    assert.equal(saves.CURRENT_VERSION, 2);
-    assert.match(gameScript, /saveVersion:\s*2/);
+    assert.equal(saves.CURRENT_VERSION, 3);
+    assert.match(gameScript, /saveVersion:\s*3/);
 });
 
 test("migrates advanced legacy saves without losing levels, wealth, rebirths or automation", () => {
@@ -98,7 +98,7 @@ test("migrates advanced legacy saves without losing levels, wealth, rebirths or 
     assert.equal(out.fromVersion, 0);
     assert.equal(out.upgraded, true);
     const d = out.data;
-    assert.equal(d.saveVersion, 2);
+    assert.equal(d.saveVersion, 3);
     for (const name of ["coins", "days", "evil", "rebirthOneCount", "rebirthTwoCount"]) {
         assert.equal(d[name], old[name]);
     }
@@ -137,24 +137,37 @@ test("version 1 saves migrate to v2 and keep existing progress", () => {
     const m = saves.migrateSave(existing, makeDefaults());
     assert.equal(m.fromVersion, 1);
     assert.equal(m.upgraded, true);
-    assert.equal(m.data.saveVersion, 2);
+    assert.equal(m.data.saveVersion, 3);
     assert.equal(m.data.taskData.Beggar.maxLevel, 300);
     assert.equal(m.data.coins, 9854321);
 });
 
-test("existing version 2 saves remain compatible without another upgrade", () => {
+test("version 2 saves upgrade to v3 without losing older progress", () => {
     const existing = legacySave();
     existing.saveVersion = 2;
     const m = saves.migrateSave(existing, makeDefaults());
     assert.equal(m.fromVersion, 2);
+    assert.equal(m.upgraded, true);
+    assert.equal(m.data.saveVersion, 3);
+    assert.equal(m.data.taskData.Beggar.maxLevel, 300);
+    assert.equal(m.data.coins, 9854321);
+    assert.deepEqual(JSON.parse(JSON.stringify(m.data.equipment)),
+        { owned:{}, equipped:{ weapon:null, armour:null, tool:null, accessory:null } });
+});
+
+test("existing version 3 saves do not repeat the migration", () => {
+    const existing = legacySave();
+    existing.saveVersion = 3;
+    const m = saves.migrateSave(existing, makeDefaults());
     assert.equal(m.upgraded, false);
+    assert.equal(m.fromVersion, 3);
     assert.equal(m.data.taskData.Beggar.maxLevel, 300);
     assert.equal(m.data.coins, 9854321);
 });
 
 test("unknown future versions are rejected rather than silently destroyed", () => {
     const newer = legacySave();
-    newer.saveVersion = 3;
+    newer.saveVersion = 4;
     assert.throws(() => saves.migrateSave(newer, makeDefaults()), /newer version/i);
     assert.throws(() => saves.getSaveVersion({ saveVersion: -1 }), /Unrecognized/);
     assert.throws(() => saves.getSaveVersion({ saveVersion: "1" }), /Unrecognized/);
@@ -195,7 +208,7 @@ test("first load saves untouched legacy backup before replacing in-memory data",
     assert.equal(store.get("gameDataSave"), originalText, "migration must not write to save slot during load");
     assert.equal(store.get("pk-save-backup-v0"), originalText);
     assert.deepEqual(log, ["pk-save-backup-v0"]);
-    assert.equal(ctx.gameData.saveVersion, 2);
+    assert.equal(ctx.gameData.saveVersion, 3);
     assert.equal(ctx.gameData.taskData.Beggar.level, 255);
     assert.equal(ctx.saveWriteBlocked, false);
 });
@@ -317,13 +330,13 @@ test("upgrading a v1 save stores a separate write-once v1 backup without replaci
     assert.equal(saved.get("pk-save-backup-v0"), "earliest original save");
     assert.equal(saved.get("pk-save-backup-v1"), raw);
     assert.equal(saved.get("gameDataSave"), raw, "Migration must not overwrite save until the next autosave");
-    assert.equal(ctx.gameData.saveVersion, 2);
+    assert.equal(ctx.gameData.saveVersion, 3);
     assert.equal(ctx.gameData.taskData.Beggar.maxLevel, 300);
 });
 
-test("version 2 saves do not produce unnecessary recovery snapshots", () => {
+test("version 3 saves do not produce unnecessary recovery snapshots", () => {
     const old = legacySave();
-    old.saveVersion = 2;
+    old.saveVersion = 3;
     const raw = JSON.stringify(old);
     let writes = 0;
     const ctx = {
@@ -345,5 +358,34 @@ test("version 2 saves do not produce unnecessary recovery snapshots", () => {
     fn("loadGameData", ctx)();
     assert.equal(writes, 0);
     assert.equal(ctx.saveWriteBlocked, false);
-    assert.equal(ctx.gameData.saveVersion, 2);
+    assert.equal(ctx.gameData.saveVersion, 3);
+});
+
+
+test("version 2 saves get an independent write-once backup before migration to v3", () => {
+    const old = legacySave();
+    old.saveVersion = 2;
+    const raw = JSON.stringify(old);
+    const stored = new Map([["gameDataSave", raw], ["pk-save-backup-v1", "earlier backup"]]);
+    const ctx = {
+        GAME_SAVE_KEY: "gameDataSave",
+        LEGACY_SAVE_BACKUP_KEY: "pk-save-backup-v0",
+        PREVIOUS_SAVE_BACKUP_KEY: "pk-save-backup-v1",
+        V2_SAVE_BACKUP_KEY: "pk-save-backup-v2",
+        saveWriteBlocked: false,
+        gameData: makeDefaults(),
+        localStorage: {
+            getItem: key => stored.get(key) ?? null,
+            setItem: (key, value) => stored.set(key, value),
+        },
+        isValidSaveData: () => true,
+        ProgressKnightSaveMigrations: saves,
+        assignMethods: () => {}, setSaveStatus: () => {}, console: { warn: () => {} },
+    };
+    fn("loadGameData", ctx)();
+    assert.equal(stored.get("pk-save-backup-v2"), raw);
+    assert.equal(stored.get("pk-save-backup-v1"), "earlier backup");
+    assert.equal(stored.get("gameDataSave"), raw);
+    assert.equal(ctx.gameData.saveVersion, 3);
+    assert.equal(ctx.gameData.taskData.Beggar.level, 255);
 });
