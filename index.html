@@ -117,6 +117,7 @@
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Skills</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'studyPlannerTab')">Study Planner</div>
                 <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Shop</div>
+                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'equipmentTab')">Equipment</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'automationTab')">Automation</div>
                 <div class="w3-button w3-bar-item tabButton" id="rebirthTabButton" onClick="setTab(this, 'rebirth')">Amulet</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'achievementsTab')">Achievements</div>
@@ -240,6 +241,18 @@
                 <div class="tab" id="shop">
                     <table id="itemTable" class="w3-table w3-bordered">
                     </table>
+                </div>
+
+                <div class="tab" id="equipmentTab">
+                    <section class="feature-intro">
+                        <h2>Equipment & Upgrades</h2>
+                        <p>Purchase equipment for this life with coins, equip one item in each slot, and improve owned gear up to +5. Higher tiers require career or skill milestones.</p>
+                        <p class="feature-help">Equipment provides modest experience bonuses only while equipped. Purchases are one-time coin costs, not daily expenses. All gear resets when you rebirth; existing housing and shop items are unchanged.</p>
+                        <p class="feature-help">No automatic equipment purchases or offline progression.</p>
+                    </section>
+                    <div id="equipmentSlots" class="equipment-slots" aria-label="Equipped items"></div>
+                    <p id="equipmentStatus" class="feature-status" role="status" aria-live="polite"></p>
+                    <div id="equipmentCatalog" class="equipment-catalog"></div>
                 </div>
 
                 <div class="tab" id="automationTab">
@@ -369,6 +382,7 @@
 <script type="text/javascript" src="js/classes.js"></script>
 <script type="text/javascript" src="js/save-migrations.js"></script>
 <script type="text/javascript" src="js/progression-features.js"></script>
+<script type="text/javascript" src="js/equipment.js"></script>
 <script type="text/javascript" src="js/main.js"></script>
 
 </html>
