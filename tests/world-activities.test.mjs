@@ -303,7 +303,7 @@ test("rebirth clears unfinished contracts and pending encounters, preserving lif
     assert.equal(g.lifeEvents.boost,null);
     assert.equal(g.lifeEvents.nextAtDay,g.days+World.EVENT_GAP_DAYS);
     const resetFunction = extract("rebirthReset");
-    assert.match(resetFunction,/ProgressKnightWorld.resetLife\\(gameData\\)/);
+    assert.ok(resetFunction.includes("ProgressKnightWorld.resetLife(gameData)"));
     assert.ok(resetFunction.indexOf("gameData.days = 365 * 14") <
         resetFunction.indexOf("ProgressKnightWorld.resetLife(gameData)"),
         "Event cooldown must restart after resetting to the new character's age.");
