@@ -17,3 +17,12 @@ Progress Knight can be played on the following sites:
 - [Github Pages](https://ihtasham42.github.io/progress-knight/)  
 - [Armor Games](https://armorgames.com/progress-knight-game/19095)
 - [Crazy Games](https://www.crazygames.com/game/progress-knight)
+
+
+## Darkz94 playable copy
+
+This repository is a development copy of the original [Progress Knight](https://github.com/ihtasham42/progress-knight), preserved under The Unlicense. The original author and game are credited above.
+
+**Play this edition:** https://darkz94.github.io/progress-knight-custom/
+
+This is a static browser game, with no npm build or backend required. GitHub Pages publishes the contents of the `main` branch from the repository root. Progress is saved in your browser's local storage; use the in-game Settings > Export feature to back up saves.
