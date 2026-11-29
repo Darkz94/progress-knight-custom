@@ -37,6 +37,7 @@ jobs:
           node --check tests/economy-ui.test.mjs
           node --check tests/level-scaled-contracts-events.test.mjs
           node --check tests/grouped-navigation.test.mjs
+          node --check tests/backup-settings.test.mjs
           node --check tests/world-activities.test.mjs
           node --check tests/equipment-careers.test.mjs
           node --check tests/features.test.mjs
