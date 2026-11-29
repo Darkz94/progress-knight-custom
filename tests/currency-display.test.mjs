@@ -124,6 +124,7 @@ test("Automation helper prices show denominations and are calculated from actual
         formatCurrency:money,
     };
     vm.runInNewContext(extract("renderAutomation"), ctx);
+    ctx.renderAutomation();
     assert.equal(elements.automationPriceShop.textContent, "2g 50s");
     assert.equal(elements.automationPriceCareer.textContent, "7g 50s");
 });
