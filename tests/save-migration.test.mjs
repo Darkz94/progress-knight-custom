@@ -403,3 +403,62 @@ test("version 2 saves get an independent write-once backup before migration to v
     assert.equal(ctx.gameData.saveVersion, 4);
     assert.equal(ctx.gameData.taskData.Beggar.level, 255);
 });
+
+
+test("version 3 to v4 stores an independent, write-once snapshot before any autosave", () => {
+    const old = legacySave();
+    old.saveVersion = 3;
+    old.coins = 777777;
+    const raw = JSON.stringify(old);
+    const memory = new Map([["gameDataSave", raw], ["pk-save-backup-v2", "previous v2 snapshot"]]);
+    const ctx = {
+        GAME_SAVE_KEY: "gameDataSave",
+        LEGACY_SAVE_BACKUP_KEY: "pk-save-backup-v0",
+        PREVIOUS_SAVE_BACKUP_KEY: "pk-save-backup-v1",
+        V2_SAVE_BACKUP_KEY: "pk-save-backup-v2",
+        V3_SAVE_BACKUP_KEY: "pk-save-backup-v3",
+        saveWriteBlocked: false,
+        gameData: makeDefaults(),
+        localStorage: {
+            getItem: key => memory.get(key) ?? null,
+            setItem: (key, value) => memory.set(key, value),
+        },
+        isValidSaveData: () => true,
+        ProgressKnightSaveMigrations: saves,
+        assignMethods: () => {}, setSaveStatus: () => {}, console: { warn: () => {} },
+    };
+    fn("loadGameData", ctx)();
+    assert.equal(memory.get("gameDataSave"), raw, "Original save untouched until autosave");
+    assert.equal(memory.get("pk-save-backup-v3"), raw);
+    assert.equal(memory.get("pk-save-backup-v2"), "previous v2 snapshot");
+    assert.equal(ctx.gameData.saveVersion, 4);
+    assert.equal(ctx.gameData.coins, 777777);
+    assert.equal(ctx.gameData.taskData.Beggar.level, 255);
+    assert.equal(ctx.saveWriteBlocked, false);
+});
+
+test("preexisting v3 recovery copy is never overwritten by a later v4 migration", () => {
+    const old = legacySave();
+    old.saveVersion = 3;
+    const raw = JSON.stringify(old);
+    let writes = 0;
+    const memory = new Map([
+        ["gameDataSave", raw],["pk-save-backup-v3", "earliest copy"],
+    ]);
+    const ctx = {
+        GAME_SAVE_KEY: "gameDataSave", LEGACY_SAVE_BACKUP_KEY: "pk-save-backup-v0",
+        PREVIOUS_SAVE_BACKUP_KEY: "pk-save-backup-v1", V2_SAVE_BACKUP_KEY: "pk-save-backup-v2",
+        V3_SAVE_BACKUP_KEY: "pk-save-backup-v3",
+        saveWriteBlocked: false, gameData: makeDefaults(),
+        localStorage: {
+            getItem: key => memory.get(key) ?? null,
+            setItem: () => { writes++ },
+        },
+        isValidSaveData: () => true, ProgressKnightSaveMigrations: saves,
+        assignMethods: () => {}, setSaveStatus: () => {}, console: { warn: () => {} },
+    };
+    fn("loadGameData", ctx)();
+    assert.equal(writes, 0);
+    assert.equal(memory.get("pk-save-backup-v3"), "earliest copy");
+    assert.equal(ctx.gameData.saveVersion, 4);
+});
