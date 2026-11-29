@@ -990,18 +990,40 @@ function renderWorldPanels() {
             holder.appendChild(worldNode("p","world-empty","No active contracts. Choose up to three below."))
         }
         var renderContract = function(c, entry, completed) {
+            var terms = ProgressKnightWorld.contractTerms(gameData, c, entry)
             var card = worldNode("article","world-card"+(completed?" world-completed":""))
             var header = worldNode("div","world-card-head")
             header.appendChild(worldNode("strong","",c.title))
-            header.appendChild(worldNode("span","world-reward","+"+formatCurrency(c.reward)))
+            header.appendChild(worldNode("span","world-reward","+"+formatCurrency(terms.reward)))
             card.appendChild(header)
-            card.appendChild(worldNode("p","",formatCurrencyText(c.description)))
+            var description
+            if (completed) {
+                description = c.description
+            } else if (c.type === "skill") {
+                var start = entry ? entry.startLevel : gameData.taskData[c.skill].level
+                description = "Train "+c.skill+" from level "+Math.floor(start).toLocaleString()+
+                    " to "+Math.floor(start+terms.goal).toLocaleString()+
+                    " ("+terms.goal.toLocaleString()+" new levels)."
+            } else if (c.type === "work") {
+                description = "Work as "+c.job+" for "+terms.goal.toLocaleString()+" in-game days."
+            } else {
+                description = "Earn "+formatCurrency(terms.goal)+
+                    " from regular jobs after accepting this contract."
+            }
+            card.appendChild(worldNode("p","",formatCurrencyText(description)))
+            if (!completed && terms.basisSkill) {
+                var origin = terms.legacy ? "Original contract terms" :
+                    "Scaled to "+terms.basisSkill+" level "+
+                    Math.floor(terms.basisLevel).toLocaleString()+
+                    (entry ? " at acceptance" : " now")
+                card.appendChild(worldNode("p","world-requirement",origin))
+            }
             if (entry) {
                 var value = ProgressKnightWorld.progress(gameData,entry)
                 var unit = c.type === "work" ? " days" : " levels"
                 var progressLabel = c.type === "earn" ?
-                    formatCurrency(value)+" / "+formatCurrency(c.goal) :
-                    Math.floor(value).toLocaleString()+" / "+c.goal.toLocaleString()+unit
+                    formatCurrency(value)+" / "+formatCurrency(terms.goal) :
+                    Math.floor(value).toLocaleString()+" / "+terms.goal.toLocaleString()+unit
                 card.appendChild(worldNode("p","world-progress",progressLabel))
             } else if (completed) {
                 card.appendChild(worldNode("p","world-progress","✓ Claimed this life"))
@@ -1013,7 +1035,7 @@ function renderWorldPanels() {
             var actions = worldNode("div","world-actions")
             if (entry) {
                 var claim = worldNode("button","w3-button button","Claim reward")
-                claim.disabled = ProgressKnightWorld.progress(gameData,entry) < c.goal
+                claim.disabled = ProgressKnightWorld.progress(gameData,entry) < terms.goal
                 claim.addEventListener("click",function(){handleContractAction("claim",c.id)})
                 actions.appendChild(claim)
                 var abandon = worldNode("button","w3-button button world-subtle","Abandon")
