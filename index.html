@@ -116,18 +116,32 @@
             </div>
 
             <nav class="panel game-tabs" aria-label="Game sections">
-                <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Jobs</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Skills</div>
-                <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Shop</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'equipmentTab')">Equipment</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'businessesTab')">Businesses</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'companionsTab')">Companions</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'contractsTab')">Contracts</div>
-                <div class="w3-button w3-bar-item tabButton" id="lifeEventsTabButton" onClick="setTab(this, 'lifeEventsTab')">Life Events</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'automationTab')">Automation</div>
-                <div class="w3-button w3-bar-item tabButton" id="rebirthTabButton" onClick="setTab(this, 'rebirth')">Amulet</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'achievementsTab')">Achievements</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'settings')">Settings</div>
+                <div class="game-section-nav" role="group" aria-label="Main game areas">
+                    <button class="w3-button sectionButton" type="button" data-group="life" onclick="setTab(document.getElementById('jobTabButton'), 'jobs')">Character</button>
+                    <button class="w3-button sectionButton" type="button" data-group="assets" onclick="setTab(document.getElementById('equipmentTabButton'), 'equipmentTab')">Assets</button>
+                    <button class="w3-button sectionButton" type="button" data-group="adventure" onclick="setTab(document.getElementById('contractsTabButton'), 'contractsTab')">Adventures</button>
+                    <button class="w3-button sectionButton" type="button" data-group="progress" onclick="setTab(document.getElementById('automationTabButton'), 'automationTab')">Progress</button>
+                </div>
+                <div class="game-subtabs" data-group="life" aria-label="Character sections">
+                    <button type="button" class="w3-button tabButton" id="jobTabButton" onclick="setTab(this,'jobs')">Jobs</button>
+                    <button type="button" class="w3-button tabButton" onclick="setTab(this,'skills')">Skills</button>
+                    <button type="button" class="w3-button tabButton" id="shopTabButton" onclick="setTab(this,'shop')">Shop</button>
+                </div>
+                <div class="game-subtabs" data-group="assets" aria-label="Assets sections" hidden>
+                    <button type="button" class="w3-button tabButton" id="equipmentTabButton" onclick="setTab(this,'equipmentTab')">Equipment</button>
+                    <button type="button" class="w3-button tabButton" onclick="setTab(this,'businessesTab')">Businesses</button>
+                    <button type="button" class="w3-button tabButton" onclick="setTab(this,'companionsTab')">Companions</button>
+                </div>
+                <div class="game-subtabs" data-group="adventure" aria-label="Adventure sections" hidden>
+                    <button type="button" class="w3-button tabButton" id="contractsTabButton" onclick="setTab(this,'contractsTab')">Contracts</button>
+                    <button type="button" class="w3-button tabButton" id="lifeEventsTabButton" onclick="setTab(this,'lifeEventsTab')">Life Events</button>
+                </div>
+                <div class="game-subtabs" data-group="progress" aria-label="Progress sections" hidden>
+                    <button type="button" class="w3-button tabButton" id="automationTabButton" onclick="setTab(this,'automationTab')">Automation</button>
+                    <button type="button" class="w3-button tabButton" id="rebirthTabButton" onclick="setTab(this,'rebirth')">Amulet</button>
+                    <button type="button" class="w3-button tabButton" onclick="setTab(this,'achievementsTab')">Achievements</button>
+                    <button type="button" class="w3-button tabButton" onclick="setTab(this,'settings')">Settings</button>
+                </div>
             </nav>
 
             <div class="panel w3-padding game-content">
