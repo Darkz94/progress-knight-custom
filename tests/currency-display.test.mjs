@@ -134,7 +134,7 @@ test("Equipment labels and contract rewards use the same denomination helper", (
     assert.match(main, /"Upgrade · " \+ formatCurrency\(upgradeCost\)/);
     assert.match(main, /"world-reward","\+"\+formatCurrency\(terms.reward\)/);
     assert.match(main, /formatCurrency\(value\)\+" \/ "\+formatCurrency\(terms.goal\)/);
-    assert.match(main, /formatCurrencyText\(option.label\)/);
+    assert.match(main, /formatCurrencyText\(caption\)/);
     assert.match(main, /formatCurrencyText\(result.message\)/);
     assert.match(main, /formatCurrencyText\(definition.description\)/);
     assert.match(main, /definition.kind === "coins"/);
