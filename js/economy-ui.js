@@ -136,9 +136,9 @@ function renderEconomyPanels() {
         var rank=entry?entry.level:1
         var cost=entry?ProgressKnightEconomy.companionTrainingPrice(def,rank):null
         var xp=entry?entry.experience:0
-        var bonus=entry&&entry.active?
-            Math.round((ProgressKnightEconomy.multiplier(gameData,def.effect)-1)*1000)/10 :
-            Math.round((def.bonus+(rank-1)*.015+Math.min(.02,Math.floor(xp/200)*.005))*1000)/10
+        // Display this companion's own bonus, not an aggregate of all hires.
+        var bonus=Math.round((def.bonus+(rank-1)*.015+
+            Math.min(.02,Math.floor(xp/200)*.005))*1000)/10
         stats.textContent=(entry?"Recruited · Rank "+rank+(entry.active?" · Working":" · On leave"):"Not hired")+
             " · "+def.effect.replace("Xp"," XP")+" bonus "+bonus+"%"+
             " · Wage/day "+formatCurrency(def.wage)+
