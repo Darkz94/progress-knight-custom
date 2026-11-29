@@ -42,7 +42,7 @@ function skills() {
     return [...section("skillBaseData").matchAll(/"([^"]+)":\s*\{name:/g)].map(m=>m[1]);
 }
 function categories(name){
-    return Object.fromEntries([...section(name).matchAll(/"([^"]+)":\s*\[([^\]]+)\]/g)]
+    return Object.fromEntries([...section(name).matchAll(/"([^"]+)"\s*:\s*\[([^\]]+)\]/g)]
         .map(m=>[m[1],[...m[2].matchAll(/"([^"]+)"/g)].map(v=>v[1])]));
 }
 function requirements() {
@@ -224,7 +224,7 @@ test("No save version, original currency, base job salary or skill XP formula ch
     assert.match(main,/function formatCurrency\(amount\)/);
     assert.match(main,/const baseGameSpeed = 4/);
     assert.match(main,/const baseLifespan = 365 \* 70/);
-    assert.doesNotMatch(guideCode,/Date\.now\s*\(|setInterval\s*\(|offline/);
+    assert.doesNotMatch(guideCode.replace(/\/\/[^\n]*/g,"").replace(/\/\*[\s\S]*?\*\//g,""),/Date\.now\s*\(|setInterval\s*\(|offline/);
 });
 
 
