@@ -5,7 +5,7 @@
 (function(root) {
     "use strict";
 
-    const CURRENT_VERSION = 1;
+    const CURRENT_VERSION = 2;
 
     function isRecord(value) {
         return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -92,6 +92,34 @@
         return result;
     }
 
+
+    function mergeStudyPlanner(saved, defaults) {
+        const old = isRecord(saved) ? saved : {};
+        const entries = isRecord(old.entries) ? old.entries : {};
+        const result = { enabled: old.enabled === true, entries: {} };
+        for (const name of Object.keys(defaults.taskData)) {
+            const task = defaults.taskData[name];
+            if (Object.prototype.hasOwnProperty.call(task, "incomeMultipliers")) continue;
+            const value = isRecord(entries[name]) ? entries[name] : {};
+            result.entries[name] = {
+                priority: Number.isInteger(value.priority) && value.priority >= 0 && value.priority <= 2 ? value.priority : 1,
+                target: Number.isInteger(value.target) && value.target >= 0 && value.target <= 100000 ? value.target : 0,
+                skipped: value.skipped === true,
+            };
+        }
+        return result;
+    }
+
+    function mergeAchievements(saved) {
+        const completed = {};
+        const old = isRecord(saved) && isRecord(saved.completed) ? saved.completed : {};
+        // Preserve valid achievement IDs. Unknown IDs have no associated reward or score.
+        for (const name of Object.keys(old)) {
+            if (/^[a-z0-9-]{1,64}$/.test(name) && old[name] === true) completed[name] = true;
+        }
+        return { completed: completed };
+    }
+
     function migrateSave(raw, defaults) {
         const fromVersion = getSaveVersion(raw);
         if (!isRecord(defaults) ||
@@ -116,6 +144,8 @@
         data.taskData = mergeTasks(raw.taskData, defaults.taskData);
         data.itemData = mergeItems(raw.itemData, defaults.itemData);
         data.requirements = mergeRequirements(raw.requirements, defaults.requirements);
+        data.studyPlanner = mergeStudyPlanner(raw.studyPlanner, defaults);
+        data.achievements = mergeAchievements(raw.achievements);
         data.saveVersion = CURRENT_VERSION;
 
         return {
