@@ -26,6 +26,7 @@ jobs:
           node --check js/HackTimer.js
           node --check js/classes.js
           node --check js/main.js
+          node --check js/save-migrations.js
           node --check tests/regression.test.mjs
       - name: Run UI and save regression checks
-        run: node --test tests/regression.test.mjs
+        run: node --test tests/*.test.mjs
