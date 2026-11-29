@@ -46,7 +46,10 @@ function setSection(id){
  if(holder)holder.hidden=id==="properties";
  const help=document.getElementById("shopSectionIntro");
  if(help)help.textContent={
-  properties:"Original homes and residences with daily upkeep. Select one home at a time.",
+  properties:Core().activeResidence(gameData)?
+   "Your active home is "+Core().activeResidence(gameData).name+
+   ". Selecting a classic home below replaces it.":
+   "Original homes and residences with daily upkeep. Select one home at a time.",
   facilities:"Buy specialist facilities; operate at most two at once. Upkeep is charged per active in-game day.",
   supplies:"Existing miscellaneous items and two one-time, temporary training supplies.",
   rebirth:"Special residences and services unlock after Normal or Evil Rebirths. Locked rewards remain visible."
@@ -64,7 +67,8 @@ function card(d,type) {
  node.appendChild(title);
  node.appendChild(el("p","shop-extension-description",d.description));
  const state=gameData.shopExpansion;
- let owned=false,active=false,cost=d.cost,upkeep=d.upkeep||0;
+ let owned=false,active=false,cost=type==="supply"?Core().supplyPrice(gameData,d):d.cost,
+   upkeep=d.upkeep||0;
  if(type==="facility"){owned=!!state.facilities[d.id];active=!!state.facilities[d.id]?.active;}
  if(type==="special"){owned=!!state.specials[d.id];active=!!state.specials[d.id]?.active;}
  if(type==="supply"){active=state.supply?.id===d.id && state.supply.untilDay>gameData.days;}
