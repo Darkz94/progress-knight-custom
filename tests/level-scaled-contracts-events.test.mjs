@@ -90,7 +90,7 @@ test("new accepted contract records survive save reload with precise frozen amou
     const before=plain(g.contracts.active[0]);
     const restored=plain(g);
     World.prepare(restored);
-    assert.deepEqual(restored.contracts.active[0],before);
+    assert.deepEqual(plain(restored.contracts.active[0]),before);
     assert.equal(World.contractTerms(restored,c,restored.contracts.active[0]).reward,before.reward);
     assert.equal(World.contractTerms(restored,c,restored.contracts.active[0]).goal,before.goal);
 });
