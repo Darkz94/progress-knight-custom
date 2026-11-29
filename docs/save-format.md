@@ -1,0 +1,35 @@
+# Progress Knight Custom — save format and migration rules
+
+**Save location:** Browser `localStorage["gameDataSave"]` (unchanged from the original game).  
+**Current save schema version:** `saveVersion: 1`.  
+**Legacy saves:** A missing `saveVersion` indicates the original / pre-migration format (version 0).
+
+## What is preserved
+
+The migration retains valid coins, character age in game days, evil, previous rebirth counts, current job/skill/property/misc selection, individual task XP/level/maxLevel, completed requirements, and existing purchased automation. New tasks, items, and requirements are initialized from the current game definitions. Current requirement definitions always take precedence over old serialized DOM elements.
+
+**No timestamp-based catch-up or offline advancement exists.** Closing the browser still stops in-game work and aging.
+
+## Recovery
+
+Before migrating a version 0 save, the exact original JSON string is copied to `localStorage["pk-save-backup-v0"]`. That recovery slot is never overwritten automatically. Players can download it from **Settings > Save & backup > Download pre-upgrade backup**. Other backup/export controls remain available.
+
+If the browser cannot create that recovery copy, the original save stays untouched and autosaving is blocked. If a save is malformed, has damaged task/item records, or declares a future schema version, the original stays untouched and autosaving is blocked; the existing **Download backup file** button exports the raw unmodified string to a text file.
+
+Reset still deletes only `gameDataSave`, not other site data. As usual, make backups before resetting or importing another save.
+
+## Adding new features safely
+
+1. **Add** a new field with a safe default to the initial `gameData` definition or new defined entities to the existing entity bases.
+2. If the format changes meaning or structure, bump `CURRENT_VERSION` in `js/save-migrations.js` and `saveVersion` in the initial `gameData`.
+3. Extend `migrateSave()` to handle older values without removing player progress. Future-version saves must continue to be rejected rather than overwritten.
+4. Never derive character advancement from real-world elapsed time.
+5. Keep existing names stable where they are used as save identifiers (job, skill and item names).
+6. Add tests for fresh saves, old saves, advanced saves, corrupted saves, rebirth, and export/import.
+7. Run `node --test tests/*.test.mjs`, then verify the browser UI and Pages deployment.
+
+The current code uses a standalone pure `js/save-migrations.js` module so migration logic can be tested without a running browser.
+
+## Future work
+
+Study Planner and Achievements will add new fields and corresponding migration tests. Their development belongs in separate feature branches, after this foundation release.
