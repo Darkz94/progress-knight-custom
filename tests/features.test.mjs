@@ -10,7 +10,7 @@ const html = fs.readFileSync("index.html", "utf8");
 
 const featuresContext = {};
 vm.runInNewContext(featureText, featuresContext);
-const { StudyPlanner, Achievements } = featuresContext.ProgressKnightFeatures;
+const { Achievements } = featuresContext.ProgressKnightFeatures;
 const migrationsContext = {};
 vm.runInNewContext(migrationText, migrationsContext);
 const migrations = migrationsContext.ProgressKnightSaveMigrations;
@@ -47,73 +47,16 @@ function makeGame() {
 test("feature modules load before the game, with separate accessible panels", () => {
     assert.ok(html.indexOf('src="js/progression-features.js"') > html.indexOf('src="js/save-migrations.js"'));
     assert.ok(html.indexOf('src="js/progression-features.js"') < html.indexOf('src="js/main.js"'));
-    for (const id of ["studyPlannerTab", "studyPlannerEnabled", "studyPlannerList",
-        "studyPlannerStatus", "achievementsTab", "achievementList", "achievementSummary"]) {
+    for (const id of ["achievementsTab", "achievementList", "achievementSummary"]) {
         assert.ok(html.includes('id="' + id + '"'), "Missing " + id);
     }
 });
 
-test("planner defaults to disabled and original Auto-learn remains the fallback", () => {
-    const planner = StudyPlanner.normalize({}, ["Concentration", "Strength"]);
-    assert.equal(planner.enabled, false);
-    assert.deepEqual(convert(planner.entries.Concentration), { priority: 1, target: 0, skipped: false });
-    assert.equal(StudyPlanner.pickSkill(planner, [{name:"Strength", level:0, unlocked:true}]), null);
-    assert.match(gameText, /if \(gameData\.studyPlanner && gameData\.studyPlanner\.enabled\)/);
-    assert.match(gameText, /if \(!autoLearnElement\.checked \|\| !skillWithLowestMaxXp\) return/);
-});
-
-test("planner prioritizes high skills, then the lowest level", () => {
-    const planner = StudyPlanner.normalize({
-        enabled: true, entries: {
-            Strength: { priority: 2, target: 40 },
-            Meditation: { priority: 2, target: 0 },
-            Concentration: { priority: 1, target: 0 },
-        }
-    }, ["Strength", "Meditation", "Concentration"]);
-    const candidates = [
-        { name: "Concentration", level: 1, unlocked: true },
-        { name: "Strength", level: 10, unlocked: true },
-        { name: "Meditation", level: 3, unlocked: true },
-    ];
-    assert.equal(StudyPlanner.pickSkill(planner, candidates), "Meditation");
-    candidates[2].level = 16;
-    assert.equal(StudyPlanner.pickSkill(planner, candidates), "Strength");
-});
-
-test("planner skips locked, manually excluded and target-completed skills", () => {
-    const planner = StudyPlanner.normalize({
-        enabled: true, entries: {
-            Strength: { priority: 2, target: 30 },
-            Meditation: { priority: 2, target: 0, skipped: true },
-            Concentration: { priority: 1, target: 10 },
-        }
-    }, ["Strength", "Meditation", "Concentration"]);
-    const candidates = [
-        { name: "Strength", level: 30, unlocked: true },
-        { name: "Meditation", level: 2, unlocked: true },
-        { name: "Concentration", level: 9, unlocked: true },
-    ];
-    assert.equal(StudyPlanner.pickSkill(planner, candidates), "Concentration");
-    candidates[2].level = 10;
-    assert.equal(StudyPlanner.pickSkill(planner, candidates), null);
-    candidates[0].level = 2;
-    candidates[0].unlocked = false;
-    assert.equal(StudyPlanner.pickSkill(planner, candidates), null);
-    candidates[0].unlocked = true;
-    candidates[0].skipped = true;
-    assert.equal(StudyPlanner.pickSkill(planner, candidates), null);
-});
-
-test("malformed planner inputs are constrained and old records are not modified", () => {
-    const old = { enabled: true, entries: {
-        Strength: { priority: 999, target: -30, skipped: "true" },
-        NoLongerHere: { priority: 2, target: 1000, skipped: true },
-    }};
-    const before = JSON.stringify(old);
-    const planner = StudyPlanner.normalize(old, ["Concentration", "Strength"]);
-    assert.deepEqual(convert(planner.entries.Strength), { priority: 1, target: 0, skipped: false });
-    assert.equal(Object.hasOwn(planner.entries, "NoLongerHere"), false);
-    assert.equal(JSON.stringify(old), before);
+test("Study Planner is fully removed from the interface and running game", () => {
+    assert.doesNotMatch(html,/studyPlannerTab|studyPlannerEnabled|studyPlannerList|Study Planner/);
+    assert.doesNotMatch(gameText,/studyPlanner|StudyPlanner|plannerTraining/);
+    assert.equal(featuresContext.ProgressKnightFeatures.StudyPlanner, undefined);
+    assert.match(gameText,/function autoLearn\(/);
 });
 
 test("achievement list has stable unique IDs, tiers and strictly cosmetic points", () => {
@@ -256,42 +199,25 @@ function gameFn(name, ctx) {
     return ctx[name];
 }
 
-test("live auto-study uses planner priorities and stops selecting when all targets are met", () => {
+test("Original Auto-learn selects the lowest-level unlocked and non-skipped skill", () => {
     class Skill {}
-    const concentration = Object.assign(new Skill(), { name: "Concentration", level: 20 });
-    const strength = Object.assign(new Skill(), { name: "Strength", level: 49 });
-    const ctx = {
-        gameData: {
-            taskData: { Concentration: concentration, Strength: strength },
-            requirements: {
-                Concentration: { isCompleted: () => true },
-                Strength: { isCompleted: () => true },
-            },
-            studyPlanner: {
-                enabled: true,
-                entries: {
-                    Concentration: { priority: 1, target: 21, skipped: false },
-                    Strength: { priority: 2, target: 50, skipped: false },
-                }
-            },
-        },
-        skillBaseData: { Concentration: {}, Strength: {} }, Skill,
-        checkSkillSkipped: () => false,
-        ProgressKnightFeatures: featuresContext.ProgressKnightFeatures,
-        skillWithLowestMaxXp: null,
+    const concentration=Object.assign(new Skill(),{name:"Concentration",level:20});
+    const strength=Object.assign(new Skill(),{name:"Strength",level:49});
+    const ctx={
+        gameData:{taskData:{Concentration:concentration,Strength:strength},
+          requirements:{Concentration:{isCompleted:()=>true},Strength:{isCompleted:()=>true}}},
+        skillBaseData:{Concentration:{},Strength:{}},Skill,
+        checkSkillSkipped:()=>false, skillWithLowestMaxXp:null,
+        getKeyOfLowestValueFromDict:dict=>Object.keys(dict).sort((a,b)=>dict[a]-dict[b])[0]
     };
-    const select = gameFn("setSkillWithLowestMaxXp", ctx);
-    select();
-    assert.equal(ctx.skillWithLowestMaxXp, strength);
-    strength.level = 50;
-    select();
-    assert.equal(ctx.skillWithLowestMaxXp, concentration);
-    concentration.level = 21;
-    select();
-    assert.equal(ctx.skillWithLowestMaxXp, null);
+    const select=gameFn("setSkillWithLowestMaxXp",ctx);
+    select();assert.equal(ctx.skillWithLowestMaxXp,concentration);
+    concentration.level=50;
+    select();assert.equal(ctx.skillWithLowestMaxXp,strength);
+    ctx.checkSkillSkipped=skill=>skill.name==="Strength";
+    select();assert.equal(ctx.skillWithLowestMaxXp,concentration);
 });
-
-test("auto-learn honours the original age-20 unlock even with planner goals saved", () => {
+test("auto-learn honours the original age-20 unlock without a planner", () => {
     const before = { name: "Concentration" };
     const selected = { name: "Strength" };
     let unlocked = false;
@@ -314,31 +240,20 @@ test("auto-learn honours the original age-20 unlock even with planner goals save
     assert.equal(ctx.gameData.currentSkill, selected);
 });
 
-test("with all planned targets complete the game stops skill XP but keeps jobs running", () => {
-    const job = { name: "Beggar" }, skill = { name: "Concentration" };
-    const progressed = [];
-    const ctx = {
-        gameData: {
-            studyPlanner: { enabled: true },
-            requirements: { Automation: { isCompleted: () => true } },
-            currentJob: job, currentSkill: skill,
-        },
-        autoLearnElement: { checked: true },
-        skillWithLowestMaxXp: null,
-        increaseDays: () => {}, ensureActiveTasksAreUnlocked: () => {},
-        autoPromote: () => {}, autoLearn: () => {},
-        setSkillWithLowestMaxXp: () => { ctx.skillWithLowestMaxXp = null },
-        doCurrentTask: value => { progressed.push(value.name) },
-        applyExpenses: () => {}, updateUI: () => {},
+test("the active update trains the selected skill normally, without planner stopping", () => {
+    const job={name:"Beggar"},skill={name:"Concentration"},progressed=[];
+    const ctx={
+        gameData:{coins:500,days:365*14,currentJob:job,currentSkill:skill},
+        increaseDays:()=>{ctx.gameData.days+=1},
+        ensureActiveTasksAreUnlocked:()=>{},autoPromote:()=>{},autoLearn:()=>{},
+        doCurrentTask:value=>progressed.push(value.name),
+        ProgressKnightEconomy:{advance:()=>{}},
+        ProgressKnightWorld:{recordTick:()=>{}},
+        getLifespan:()=>10000000,applyExpenses:()=>{},updateUI:()=>{}
     };
-    const update = gameFn("update", ctx);
-    update();
-    assert.deepEqual(progressed, ["Beggar"]);
-    ctx.gameData.studyPlanner.enabled = false;
-    update();
-    assert.deepEqual(progressed, ["Beggar", "Beggar", "Concentration"]);
+    gameFn("update",ctx)();
+    assert.deepEqual(progressed,["Beggar","Concentration"]);
 });
-
 test("achievement progress does not run retroactive timers or age a closed character", () => {
     assert.doesNotMatch(gameText, /lastPlayedAt|lastVisit|offlineEarnings|offlineDays/);
     const age = makeGame().days;
