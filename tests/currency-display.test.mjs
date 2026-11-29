@@ -132,7 +132,7 @@ test("Automation helper prices show denominations and are calculated from actual
 test("Equipment labels and contract rewards use the same denomination helper", () => {
     assert.match(main, /"Buy · " \+ formatCurrency\(item.cost\)/);
     assert.match(main, /"Upgrade · " \+ formatCurrency\(upgradeCost\)/);
-    assert.match(main, /"world-reward","\+"\+formatCurrency\(c.reward\)/);
+    assert.match(main, /"world-reward","\+"\+formatCurrency\(terms.reward\)/);
     assert.match(main, /formatCurrency\(value\)\+" \/ "\+formatCurrency\(c.goal\)/);
     assert.match(main, /formatCurrencyText\(option.label\)/);
     assert.match(main, /formatCurrencyText\(result.message\)/);
@@ -147,5 +147,5 @@ test("This release does not alter saved currency, prices or offline rules", () =
     assert.doesNotMatch(equipment, /cost\s*\*\s*100|priceExchangeRate/);
     assert.match(main, /gameData.coins \+= coins/);
     assert.match(main, /gameData.coins -= coins/);
-    assert.match(world, /game.coins\+=c.reward/);
+    assert.match(world, /game.coins\+=terms.reward/);
 });
