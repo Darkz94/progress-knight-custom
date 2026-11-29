@@ -1,0 +1,258 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const script = fs.readFileSync("js/save-migrations.js", "utf8");
+const gameScript = fs.readFileSync("js/main.js", "utf8");
+const html = fs.readFileSync("index.html", "utf8");
+
+const globals = {};
+vm.runInNewContext(script, globals);
+const saves = globals.ProgressKnightSaveMigrations;
+
+function makeDefaults() {
+    const task = (name, income) => ({
+        name, id: "row " + name, baseData: Object.assign({ name }, income === undefined ? {} : { income }),
+        level: 0, maxLevel: 0, xp: 0, xpMultipliers: [], ...(income === undefined ? {} : { incomeMultipliers: [] }),
+    });
+    const item = name => ({ name, id: "row " + name, baseData: { name }, expenseMultipliers: [] });
+    const requirement = (type, elements) => ({ type, completed: false, elements, requirements: [{ task: "Beggar", requirement: 10 }] });
+    return {
+        saveVersion: 1,
+        coins: 0, days: 14 * 365, evil: 0, paused: false,
+        rebirthOneCount: 0, rebirthTwoCount: 0,
+        automation: { shop: { purchased: false, enabled: false }, career: { purchased: false, enabled: false } },
+        taskData: {
+            Beggar: task("Beggar", 5),
+            Farmer: task("Farmer", 9),
+            Concentration: task("Concentration"),
+            Strength: task("Strength"),
+        },
+        itemData: { Homeless: item("Homeless"), Book: item("Book") },
+        requirements: {
+            Beggar: requirement("task", [{ nodeId: "current-rule-element" }]),
+            Farmer: requirement("task", [{ nodeId: "current-farmer-element" }]),
+        },
+        currentJob: { name: "Beggar" },
+        currentSkill: { name: "Concentration" },
+        currentProperty: { name: "Homeless" },
+        currentMisc: [],
+    };
+}
+
+function legacySave() {
+    const save = structuredClone(makeDefaults());
+    delete save.saveVersion;
+    save.coins = 9854321;
+    save.days = 365 * 122;
+    save.evil = 95.3;
+    save.rebirthOneCount = 12;
+    save.rebirthTwoCount = 2;
+    save.taskData.Beggar = {
+        name: "Beggar", level: 255, maxLevel: 300, xp: 5412,
+        baseData: { name: "Beggar", income: 5 },
+        xpMultipliers: [null],
+    };
+    save.taskData.Farmer.level = 44;
+    save.currentJob = { name: "Farmer" };
+    save.requirements.Beggar = { type: "task", completed: true, elements: [{ obsolete: true }], requirements: [{ task: "Beggar", requirement: 1 }] };
+    save.automation.shop = { purchased: true, enabled: true };
+    save.automation.career = { purchased: true, enabled: false };
+    save.currentMisc = [{ name: "Book" }];
+    save.quests = { unfinished: ["future-extension"] };
+    return save;
+}
+
+function extractFunction(name) {
+    const start = gameScript.indexOf("function " + name + "(");
+    assert.notEqual(start, -1, "function not found: " + name);
+    const open = gameScript.indexOf("{", start);
+    let depth = 0;
+    for (let i = open; i < gameScript.length; i++) {
+        if (gameScript[i] === "{") depth++;
+        if (gameScript[i] === "}") depth--;
+        if (depth === 0) return gameScript.slice(start, i + 1);
+    }
+    throw new Error("Unterminated function " + name);
+}
+
+function fn(name, ctx) {
+    vm.runInNewContext(extractFunction(name), ctx);
+    return ctx[name];
+}
+
+test("migrator is included before the game code in HTML", () => {
+    const migrationIndex = html.indexOf('src="js/save-migrations.js"');
+    assert.ok(migrationIndex > -1);
+    assert.ok(migrationIndex < html.indexOf('src="js/main.js"'));
+    assert.equal(saves.CURRENT_VERSION, 1);
+    assert.match(gameScript, /saveVersion:\s*1/);
+});
+
+test("migrates advanced legacy saves without losing levels, wealth, rebirths or automation", () => {
+    const old = legacySave();
+    const before = JSON.stringify(old);
+    const defaults = makeDefaults();
+    const out = saves.migrateSave(old, defaults);
+    assert.equal(out.fromVersion, 0);
+    assert.equal(out.upgraded, true);
+    const d = out.data;
+    assert.equal(d.saveVersion, 1);
+    for (const name of ["coins", "days", "evil", "rebirthOneCount", "rebirthTwoCount"]) {
+        assert.equal(d[name], old[name]);
+    }
+    assert.equal(d.taskData.Beggar.level, 255);
+    assert.equal(d.taskData.Beggar.maxLevel, 300);
+    assert.equal(d.taskData.Beggar.xp, 5412);
+    assert.equal(d.taskData.Farmer.level, 44);
+    assert.equal(d.currentJob.name, "Farmer");
+    assert.equal(d.currentMisc[0].name, "Book");
+    assert.equal(d.automation.shop.purchased, true);
+    assert.equal(d.automation.shop.enabled, true);
+    assert.equal(d.automation.career.purchased, true);
+    assert.equal(d.requirements.Beggar.completed, true);
+    assert.equal(d.requirements.Beggar.elements[0].nodeId, "current-rule-element");
+    assert.equal(d.requirements.Beggar.requirements[0].requirement, 10);
+    assert.deepEqual(JSON.parse(JSON.stringify(d.quests)), old.quests);
+    assert.equal(JSON.stringify(old), before, "legacy save must never be mutated");
+    assert.equal(defaults.taskData.Beggar.level, 0, "default template must not be mutated");
+});
+
+test("missing new tasks, items and requirements are initialized from the current game", () => {
+    const old = legacySave();
+    delete old.taskData.Strength;
+    delete old.itemData.Book;
+    delete old.requirements.Farmer;
+    const d = saves.migrateSave(old, makeDefaults()).data;
+    assert.equal(d.taskData.Strength.level, 0);
+    assert.equal(d.itemData.Book.name, "Book");
+    assert.equal(d.requirements.Farmer.type, "task");
+    assert.equal(d.requirements.Farmer.completed, false);
+});
+
+test("existing version 1 saves remain compatible and are not re-upgraded", () => {
+    const existing = legacySave();
+    existing.saveVersion = 1;
+    const m = saves.migrateSave(existing, makeDefaults());
+    assert.equal(m.fromVersion, 1);
+    assert.equal(m.upgraded, false);
+    assert.equal(m.data.taskData.Beggar.maxLevel, 300);
+    assert.equal(m.data.coins, 9854321);
+});
+
+test("unknown future versions are rejected rather than silently destroyed", () => {
+    const newer = legacySave();
+    newer.saveVersion = 2;
+    assert.throws(() => saves.migrateSave(newer, makeDefaults()), /newer version/i);
+    assert.throws(() => saves.getSaveVersion({ saveVersion: -1 }), /Unrecognized/);
+    assert.throws(() => saves.getSaveVersion({ saveVersion: "1" }), /Unrecognized/);
+    assert.throws(() => saves.getSaveVersion({ saveVersion: 1.5 }), /Unrecognized/);
+    assert.throws(() => saves.migrateSave({ taskData: {} }, makeDefaults()), /incomplete/i);
+});
+
+test("missing or malformed player data cannot be converted into a valid save", () => {
+    const old = legacySave();
+    old.coins = Infinity;
+    assert.throws(() => saves.migrateSave(old, makeDefaults()), /damaged/i);
+    old.coins = 1;
+    old.currentMisc = "invalid";
+    assert.throws(() => saves.migrateSave(old, makeDefaults()), /damaged/i);
+});
+
+test("first load saves untouched legacy backup before replacing in-memory data", () => {
+    const old = legacySave();
+    const originalText = JSON.stringify(old);
+    const store = new Map([["gameDataSave", originalText]]);
+    const log = [];
+    const ctx = {
+        GAME_SAVE_KEY: "gameDataSave",
+        LEGACY_SAVE_BACKUP_KEY: "pk-save-backup-v0",
+        saveWriteBlocked: false,
+        gameData: makeDefaults(),
+        localStorage: {
+            getItem: key => store.get(key) ?? null,
+            setItem: (key, value) => { log.push(key); store.set(key, value); },
+        },
+        isValidSaveData: () => true,
+        ProgressKnightSaveMigrations: saves,
+        assignMethods: () => {},
+        setSaveStatus: () => {},
+        console: { warn: () => {} },
+    };
+    fn("loadGameData", ctx)();
+    assert.equal(store.get("gameDataSave"), originalText, "migration must not write to save slot during load");
+    assert.equal(store.get("pk-save-backup-v0"), originalText);
+    assert.deepEqual(log, ["pk-save-backup-v0"]);
+    assert.equal(ctx.gameData.saveVersion, 1);
+    assert.equal(ctx.gameData.taskData.Beggar.level, 255);
+    assert.equal(ctx.saveWriteBlocked, false);
+});
+
+test("existing pre-upgrade recovery backup is never overwritten", () => {
+    const old = JSON.stringify(legacySave());
+    const store = new Map([["gameDataSave", old], ["pk-save-backup-v0", "first generation recovery"]]);
+    const ctx = {
+        GAME_SAVE_KEY: "gameDataSave", LEGACY_SAVE_BACKUP_KEY: "pk-save-backup-v0",
+        saveWriteBlocked: false, gameData: makeDefaults(),
+        localStorage: { getItem: k => store.get(k) ?? null, setItem: () => { throw Error("backup was overwritten") } },
+        isValidSaveData: () => true,
+        ProgressKnightSaveMigrations: saves,
+        assignMethods: () => {}, setSaveStatus: () => {}, console: { warn: () => {} },
+    };
+    fn("loadGameData", ctx)();
+    assert.equal(store.get("pk-save-backup-v0"), "first generation recovery");
+    assert.equal(ctx.saveWriteBlocked, false);
+});
+
+test("backup write failure stops autosaving and preserves original save", () => {
+    const original = JSON.stringify(legacySave());
+    const ctx = {
+        GAME_SAVE_KEY: "gameDataSave", LEGACY_SAVE_BACKUP_KEY: "pk-save-backup-v0",
+        saveWriteBlocked: false, gameData: makeDefaults(),
+        localStorage: { getItem: k => k === "gameDataSave" ? original : null, setItem: () => { throw Error("Quota exceeded") } },
+        isValidSaveData: () => true, ProgressKnightSaveMigrations: saves,
+        assignMethods: () => {}, setSaveStatus: () => {}, console: { warn: () => {} },
+    };
+    fn("loadGameData", ctx)();
+    assert.equal(ctx.saveWriteBlocked, true);
+    assert.equal(ctx.gameData.taskData.Beggar.level, 0);
+});
+
+test("save created by a newer version blocks write and retains bytes unchanged", () => {
+    const future = legacySave();
+    future.saveVersion = 42;
+    const original = JSON.stringify(future);
+    let saved = 0;
+    const ctx = {
+        GAME_SAVE_KEY: "gameDataSave", LEGACY_SAVE_BACKUP_KEY: "pk-save-backup-v0",
+        saveWriteBlocked: false, gameData: makeDefaults(),
+        localStorage: { getItem: key => key === "gameDataSave" ? original : null, setItem: () => { saved++ } },
+        isValidSaveData: () => true, ProgressKnightSaveMigrations: saves,
+        assignMethods: () => {}, setSaveStatus: () => {}, console: { warn: () => {} },
+    };
+    fn("loadGameData", ctx)();
+    assert.equal(ctx.saveWriteBlocked, true);
+    fn("saveGameData", ctx)();
+    assert.equal(saved, 0);
+});
+
+test("unsupported future-version import is rejected before overwriting game storage", () => {
+    const future = legacySave();
+    future.saveVersion = 77;
+    let called = 0, message = "";
+    const ctx = {
+        isValidSaveData: () => true, ProgressKnightSaveMigrations: saves,
+        window: { confirm: () => { called++; return true; } },
+        setSaveStatus: value => { message = value },
+        localStorage: { setItem: () => { throw Error("Must not save") } },
+    };
+    assert.equal(fn("restoreSaveData", ctx)(future), false);
+    assert.equal(called, 0);
+    assert.match(message, /newer version/i);
+});
+
+test("no offline catch-up or real-time aging is introduced", () => {
+    assert.doesNotMatch(script, /lastPlayedAt|offlineEarnings|offlineProgress|offlineDays/);
+    assert.doesNotMatch(gameScript, /lastPlayedAt|offlineEarnings|offlineProgress|offlineDays/);
+});
