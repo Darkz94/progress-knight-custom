@@ -175,7 +175,7 @@ test("version 4 saves upgrade to v6 with business and companion defaults", () =>
     const m=saves.migrateSave(existing,makeDefaults());
     assert.equal(m.upgraded,true);
     assert.equal(m.fromVersion,4);
-    assert.equal(m.data.saveVersion,5);
+    assert.equal(m.data.saveVersion,6);
     assert.equal(m.data.coins,9854321);
     assert.equal(m.data.taskData.Beggar.maxLevel,300);
     assert.deepEqual(JSON.parse(JSON.stringify(m.data.businesses)),
