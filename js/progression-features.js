@@ -1,44 +1,8 @@
-/* Progress Knight Custom — pure progression systems.
+/* Progress Knight Custom — lifetime achievements.
  * No DOM access, timers, wall-clock time, or offline catch-up.
  */
 (function(root) {
     "use strict";
-
-    const PRIORITY = Object.freeze({ LOW: 0, NORMAL: 1, HIGH: 2 });
-    const MAX_TARGET = 100000;
-
-    function safeEntry(candidate) {
-        const entry = candidate && typeof candidate === "object" && !Array.isArray(candidate) ? candidate : {};
-        const priority = Number.isInteger(entry.priority) && entry.priority >= 0 && entry.priority <= 2 ?
-            entry.priority : PRIORITY.NORMAL;
-        const target = Number.isInteger(entry.target) && entry.target >= 0 && entry.target <= MAX_TARGET ?
-            entry.target : 0;
-        return { priority: priority, target: target, skipped: entry.skipped === true };
-    }
-
-    function normalizePlanner(raw, skillNames) {
-        const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-        const entries = source.entries && typeof source.entries === "object" && !Array.isArray(source.entries) ? source.entries : {};
-        const normalized = { enabled: source.enabled === true, entries: {} };
-        for (const name of skillNames) normalized.entries[name] = safeEntry(entries[name]);
-        return normalized;
-    }
-
-    function pickSkill(planner, candidates) {
-        if (!planner || planner.enabled !== true || !Array.isArray(candidates)) return null;
-        const eligible = candidates.filter(function(skill) {
-            if (!skill || !skill.unlocked || skill.skipped) return false;
-            const entry = safeEntry(planner.entries && planner.entries[skill.name]);
-            return !entry.skipped && (entry.target === 0 || skill.level < entry.target);
-        });
-        eligible.sort(function(a, b) {
-            const aa = safeEntry(planner.entries && planner.entries[a.name]);
-            const bb = safeEntry(planner.entries && planner.entries[b.name]);
-            // Highest priority first, then help the lowest-level skill.
-            return bb.priority - aa.priority || a.level - b.level || a.name.localeCompare(b.name);
-        });
-        return eligible.length ? eligible[0].name : null;
-    }
 
     const ACHIEVEMENTS = Object.freeze([
         { id: "beggar-10", title: "First Steps", description: "Reach Beggar level 10", tier: "Bronze", kind: "job", name: "Beggar", goal: 10 },
@@ -103,8 +67,6 @@
     }
 
     root.ProgressKnightFeatures = Object.freeze({
-        StudyPlanner: Object.freeze({ PRIORITY: PRIORITY, MAX_TARGET: MAX_TARGET,
-            normalize: normalizePlanner, safeEntry: safeEntry, pickSkill: pickSkill }),
         Achievements: Object.freeze({ DEFINITIONS: ACHIEVEMENTS, TIER_POINTS: TIER_POINTS,
             getProgress: getProgress, check: check, summary: summary }),
     });
