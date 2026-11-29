@@ -236,3 +236,114 @@ test("no feature uses wall-clock timestamps, offline gain or offline aging", () 
     assert.doesNotMatch(gameText, /lastPlayedAt|offlineEarnings|offlineDays/);
     assert.match(gameText, /setInterval\(progressionTick, 1000\)/);
 });
+
+
+function extractGameFunction(name) {
+    const start = gameText.indexOf("function " + name + "(");
+    assert.ok(start >= 0, "Missing " + name);
+    const open = gameText.indexOf("{", start);
+    let depth = 0;
+    for (let i = open; i < gameText.length; i++) {
+        if (gameText[i] === "{") depth++;
+        if (gameText[i] === "}") depth--;
+        if (depth === 0) return gameText.slice(start, i + 1);
+    }
+    throw Error("Unterminated " + name);
+}
+
+function gameFn(name, ctx) {
+    vm.runInNewContext(extractGameFunction(name), ctx);
+    return ctx[name];
+}
+
+test("live auto-study uses planner priorities and stops selecting when all targets are met", () => {
+    class Skill {}
+    const concentration = Object.assign(new Skill(), { name: "Concentration", level: 20 });
+    const strength = Object.assign(new Skill(), { name: "Strength", level: 49 });
+    const ctx = {
+        gameData: {
+            taskData: { Concentration: concentration, Strength: strength },
+            requirements: {
+                Concentration: { isCompleted: () => true },
+                Strength: { isCompleted: () => true },
+            },
+            studyPlanner: {
+                enabled: true,
+                entries: {
+                    Concentration: { priority: 1, target: 21, skipped: false },
+                    Strength: { priority: 2, target: 50, skipped: false },
+                }
+            },
+        },
+        skillBaseData: { Concentration: {}, Strength: {} }, Skill,
+        checkSkillSkipped: () => false,
+        ProgressKnightFeatures: featuresContext.ProgressKnightFeatures,
+        skillWithLowestMaxXp: null,
+    };
+    const select = gameFn("setSkillWithLowestMaxXp", ctx);
+    select();
+    assert.equal(ctx.skillWithLowestMaxXp, strength);
+    strength.level = 50;
+    select();
+    assert.equal(ctx.skillWithLowestMaxXp, concentration);
+    concentration.level = 21;
+    select();
+    assert.equal(ctx.skillWithLowestMaxXp, null);
+});
+
+test("auto-learn honours the original age-20 unlock even with planner goals saved", () => {
+    const before = { name: "Concentration" };
+    const selected = { name: "Strength" };
+    let unlocked = false;
+    const ctx = {
+        autoLearnElement: { checked: true },
+        skillWithLowestMaxXp: selected,
+        gameData: {
+            currentSkill: before,
+            requirements: {
+                Automation: { isCompleted: () => unlocked },
+                Strength: { isCompleted: () => true },
+            },
+        },
+    };
+    const learn = gameFn("autoLearn", ctx);
+    learn();
+    assert.equal(ctx.gameData.currentSkill, before);
+    unlocked = true;
+    learn();
+    assert.equal(ctx.gameData.currentSkill, selected);
+});
+
+test("with all planned targets complete the game stops skill XP but keeps jobs running", () => {
+    const job = { name: "Beggar" }, skill = { name: "Concentration" };
+    const progressed = [];
+    const ctx = {
+        gameData: {
+            studyPlanner: { enabled: true },
+            requirements: { Automation: { isCompleted: () => true } },
+            currentJob: job, currentSkill: skill,
+        },
+        autoLearnElement: { checked: true },
+        skillWithLowestMaxXp: null,
+        increaseDays: () => {}, ensureActiveTasksAreUnlocked: () => {},
+        autoPromote: () => {}, autoLearn: () => {},
+        setSkillWithLowestMaxXp: () => { ctx.skillWithLowestMaxXp = null },
+        doCurrentTask: value => { progressed.push(value.name) },
+        applyExpenses: () => {}, updateUI: () => {},
+    };
+    const update = gameFn("update", ctx);
+    update();
+    assert.deepEqual(progressed, ["Beggar"]);
+    ctx.gameData.studyPlanner.enabled = false;
+    update();
+    assert.deepEqual(progressed, ["Beggar", "Beggar", "Concentration"]);
+});
+
+test("achievement progress does not run retroactive timers or age a closed character", () => {
+    assert.doesNotMatch(gameText, /lastPlayedAt|lastVisit|offlineEarnings|offlineDays/);
+    const age = makeGame().days;
+    const game = makeGame();
+    Achievements.check(game);
+    assert.equal(game.days, age);
+    assert.match(gameText, /setInterval\(progressionTick, 1000\)/);
+});
