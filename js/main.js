@@ -946,6 +946,7 @@ function progressionTick() {
     refreshEquipmentUI()
     renderWorldPanels()
     renderEconomyPanels()
+    ProgressKnightCareerGuide.render()
 }
 
 
@@ -2084,6 +2085,7 @@ renderAutomation()
 renderAchievements()
 renderEquipment()
 mountEconomyPanels()
+ProgressKnightCareerGuide.mount()
 progressionTick()
 setInterval(update, 1000 / updateSpeed)
 setInterval(saveGameData, 3000)
