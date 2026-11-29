@@ -260,8 +260,20 @@
                 </div>
 
                 <div class="tab" id="shop">
-                    <table id="itemTable" class="w3-table w3-bordered">
-                    </table>
+                    <section class="feature-intro">
+                        <h2>Kingdom Shop</h2>
+                        <p>Housing, specialist facilities, training supplies and rebirth discoveries. All prices use platinum, gold, silver and copper.</p>
+                        <div class="shop-section-tabs" role="group" aria-label="Shop categories">
+                            <button type="button" class="w3-button shop-category" data-shop-section="properties">Properties</button>
+                            <button type="button" class="w3-button shop-category" data-shop-section="facilities">Facilities</button>
+                            <button type="button" class="w3-button shop-category" data-shop-section="supplies">Supplies</button>
+                            <button type="button" class="w3-button shop-category" data-shop-section="rebirth">Rebirth Unlocks</button>
+                        </div>
+                        <p class="feature-help" id="shopSectionIntro"></p>
+                        <p class="feature-status" id="extendedShopStatus" role="status" aria-live="polite"></p>
+                    </section>
+                    <table id="itemTable" class="w3-table w3-bordered"></table>
+                    <div id="expandedShopCatalog" class="shop-extension-grid" hidden></div>
                 </div>
 
                 <div class="tab" id="equipmentTab">
@@ -357,6 +369,13 @@
                 </div>
 
                 <div class="tab" id="rebirth">
+                    <section class="feature-intro">
+                        <h2>Amulet & Rebirth Talents</h2>
+                        <p class="feature-help">The original Normal and Evil Rebirth choices remain unchanged. Normal Rebirths now award permanent Talent points; original platinum, gold, silver and copper are unaffected.</p>
+                        <p id="rebirthPreview" class="shop-rebirth-preview"></p>
+                        <p id="rebirthTalentPoints" class="shop-rebirth-points"></p>
+                        <div id="rebirthTalentCatalog" class="shop-extension-grid" aria-label="Permanent Rebirth Talents"></div>
+                    </section>
                     <ul>
                         <li style="margin: 8px;">
                             You stumble across a strange looking amulet on your 25th birthday. It does not look like
@@ -464,8 +483,10 @@
 <script type="text/javascript" src="js/progression-features.js"></script>
 <script type="text/javascript" src="js/equipment.js"></script>
 <script type="text/javascript" src="js/world-activities.js"></script>
+<script type="text/javascript" src="js/shop-expansion.js"></script>
 <script type="text/javascript" src="js/estates-companions.js"></script>
 <script type="text/javascript" src="js/economy-ui.js"></script>
+<script type="text/javascript" src="js/shop-expansion-ui.js"></script>
 <script type="text/javascript" src="js/career-guide.js"></script>
 <script type="text/javascript" src="js/main.js"></script>
 
