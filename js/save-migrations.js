@@ -5,7 +5,7 @@
 (function(root) {
     "use strict";
 
-    const CURRENT_VERSION = 5;
+    const CURRENT_VERSION = 6;
 
     function isRecord(value) {
         return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -246,6 +246,11 @@
         data.lifeEvents = mergeLifeEvents(raw.lifeEvents, raw.days);
         data.businesses = mergeBusinesses(raw.businesses);
         data.companions = mergeCompanions(raw.companions);
+        // The new shop and talent states are validated against the real catalog
+        // by ProgressKnightLegacyShop.prepare() after this migration. Old v5
+        // players receive retroactive Talent points for Normal Rebirths.
+        data.shopExpansion = isRecord(raw.shopExpansion) ? raw.shopExpansion : defaults.shopExpansion;
+        data.rebirthTalents = isRecord(raw.rebirthTalents) ? raw.rebirthTalents : null;
         data.saveVersion = CURRENT_VERSION;
 
         return {
