@@ -450,18 +450,31 @@ function goBankrupt() {
 }
 
 function setTab(element, selectedTab) {
+    var target = document.getElementById(selectedTab)
+    if (!target || !element) return
+    var tabs = document.getElementsByClassName("tab")
+    for (const tab of tabs) tab.style.display = "none"
+    target.style.display = "block"
 
-    var tabs = Array.prototype.slice.call(document.getElementsByClassName("tab"))
-    tabs.forEach(function(tab) {
-        tab.style.display = "none"
-    })
-    document.getElementById(selectedTab).style.display = "block"
-
-    var tabButtons = document.getElementsByClassName("tabButton")
-    for (tabButton of tabButtons) {
-        tabButton.classList.remove("w3-blue-gray")
+    // Rebirth, sidebar event notices and old internal navigation call setTab()
+    // directly. Automatically reveal the correct grouped menu in every case.
+    var menu = element.closest(".game-subtabs")
+    var activeGroup = menu ? menu.getAttribute("data-group") : "life"
+    var menus = document.querySelectorAll(".game-subtabs")
+    for (const item of menus) {
+        item.hidden = item.getAttribute("data-group") !== activeGroup
     }
-    element.classList.add("w3-blue-gray")
+    var groups = document.querySelectorAll(".sectionButton")
+    for (const button of groups) {
+        var active = button.getAttribute("data-group") === activeGroup
+        button.classList.toggle("section-active",active)
+        button.setAttribute("aria-pressed",String(active))
+    }
+    for (const button of document.getElementsByClassName("tabButton")) {
+        var selected = button === element
+        button.classList.toggle("w3-blue-gray",selected)
+        button.setAttribute("aria-current",selected ? "page" : "false")
+    }
 }
 
 function setPause() {
