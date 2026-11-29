@@ -26,19 +26,19 @@ const SUPPLIES=Object.freeze([
 ]);
 const SPECIALS=Object.freeze([
  {id:"royal-keep",name:"Royal Training Keep",icon:"🏯",type:"residence",
-  cost:8000000,upkeep:9500,happiness:10,effect:"militaryXp",bonus:.08,
+  cost:8000000,upkeep:22000,happiness:10,effect:"militaryXp",bonus:.08,
   unlock:{normal:2},description:"Alternative residence, x10 happiness and +8% military XP."},
  {id:"arcane-sanctuary",name:"Arcane Sanctuary",icon:"✨",type:"residence",
-  cost:22000000,upkeep:23000,happiness:24,effect:"magicXp",bonus:.08,
+  cost:22000000,upkeep:260000,happiness:24,effect:"magicXp",bonus:.08,
   unlock:{normal:3},description:"Alternative residence, x24 happiness and +8% magical XP."},
  {id:"ancestral-archive",name:"Ancestral Archive",icon:"📜",type:"service",
-  cost:15000000,upkeep:1000,effect:"selectedSkill",bonus:.1,
+  cost:15000000,upkeep:12000,effect:"selectedSkill",bonus:.1,
   unlock:{normal:4},description:"+10% XP to one chosen skill while this archive operates."},
  {id:"dark-shrine",name:"Dark Shrine",icon:"🕯️",type:"service",
-  cost:7000000,upkeep:800,effect:"evilGain",bonus:.06,
+  cost:7000000,upkeep:18000,effect:"evilGain",bonus:.06,
   unlock:{evil:1},description:"+6% Evil gained on your next Evil Rebirth while active."},
  {id:"soulforge",name:"Soulforge",icon:"🔥",type:"service",
-  cost:20000000,upkeep:1750,effect:"combatMagicXp",bonus:.08,
+  cost:20000000,upkeep:50000,effect:"combatMagicXp",bonus:.08,
   unlock:{evil:2},description:"+8% military and magical XP while active."},
 ]);
 const TALENTS=Object.freeze([
@@ -141,13 +141,24 @@ function toggleFacility(game,id){
  s.facilities[id].active=!s.facilities[id].active;
  return {ok:true,message:FAC[id].name+(s.facilities[id].active?" activated.":" paused.")};
 }
+function supplyPrice(game,d) {
+ if(!d)return null;
+ // A modest skill supply stays a meaningful coin sink even for late-game
+ // professions; business revenue uses the same active-day income scale.
+ let daily=0;
+ try {
+  daily=Math.max(0,(game?.currentJob?.getIncome?.()||0)+
+   (typeof ProgressKnightEconomy!=="undefined"?ProgressKnightEconomy.dailyRevenue(game):0));
+ }catch(error){daily=0;}
+ return Math.min(1000000000000,Math.max(d.cost,Math.round(daily*25)));
+}
 function buySupply(game,id){
  const d=SUP[id],s=game?.shopExpansion;
  if(!d||!s)return {ok:false,message:"Unknown supply."};
  if(!unlocked(game,d))return {ok:false,message:"Requires "+unlockLabel(d)+"."};
  if(s.supply&&s.supply.untilDay>game.days)
   return {ok:false,message:"Finish the current supply first."};
- if(!spend(game,d.cost))return {ok:false,message:"Insufficient funds."};
+ if(!spend(game,supplyPrice(game,d)))return {ok:false,message:"Insufficient funds."};
  s.supply={id,untilDay:game.days+d.duration};
  return {ok:true,message:d.name+" active for "+d.duration+" in-game days."};
 }
@@ -203,7 +214,8 @@ function expenseMultiplier(game){return 1-.02*talentRank(game,"thrift");}
 function xpMultiplier(game,name,isJob,jobGroups,skillGroups){
  let bonus=0;
  const groups= isJob?jobGroups:skillGroups;
- const military=isJob?!!groups?.Military?.includes(name):!!groups?.Combat?.includes(name);
+ const military=isJob?!!(groups?.Military?.includes(name)||
+   groups?.["Royal Vanguard"]?.includes(name)):!!groups?.Combat?.includes(name);
  const magical=isJob?!!(groups?.["The Arcane Association"]?.includes(name)||
    groups?.["High Arcana"]?.includes(name)):!!groups?.Magic?.includes(name);
  bonus+=.02*talentRank(game,isJob?"career":"study");
@@ -256,7 +268,7 @@ function suspendOnBankruptcy(game){
 root.ProgressKnightLegacyShop=Object.freeze({
  FACILITIES,SUPPLIES,SPECIALS,TALENTS,MAX_ACTIVE_FACILITIES,
  blankShop,blankTalents,credited,normalizeShop,normalizeTalents,prepare,
- unlocked,unlockLabel,buyFacility,toggleFacility,buySupply,
+ unlocked,unlockLabel,buyFacility,toggleFacility,supplyPrice,buySupply,
  buySpecial,toggleSpecial,chooseArchiveSkill,chooseOldResidence,activeResidence,
  facilityActive,specialActive,expenses,businessMaintenanceMultiplier,
  expenseMultiplier,xpMultiplier,evilMultiplier,talentRank,buyTalent,
