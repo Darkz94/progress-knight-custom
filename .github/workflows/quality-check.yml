@@ -50,3 +50,7 @@ jobs:
           node --check tests/save-migration.test.mjs
       - name: Run UI and save regression checks
         run: node --test tests/*.test.mjs
+      - name: Install browser DOM test support
+        run: npm install --no-save --no-package-lock --ignore-scripts jsdom@26
+      - name: Verify actual game startup and saved reload
+        run: node tests/browser-startup-smoke.cjs
