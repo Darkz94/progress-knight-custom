@@ -226,3 +226,81 @@ test("No save version, original currency, base job salary or skill XP formula ch
     assert.match(main,/const baseLifespan = 365 \* 70/);
     assert.doesNotMatch(guideCode,/Date\.now\s*\(|setInterval\s*\(|offline/);
 });
+
+
+class TinyElement {
+    constructor(tag) {this.tag=tag;this.children=[];this.textContent="";this.value="";
+        this.handlers={};this.type="";this.className="";}
+    appendChild(x){this.children.push(x);return x}
+    prepend(x){this.children.unshift(x);return x}
+    replaceChildren(){this.children=[]}
+    addEventListener(name,fn){this.handlers[name]=fn}
+    click(){if(this.handlers.click)this.handlers.click()}
+}
+
+function guideHarness(levels={}){
+    const game=liveGame(levels);
+    const elements=new Map([
+        ["careerGuideSelect",new TinyElement("select")],
+        ["careerGuideRequirements",new TinyElement("div")],
+        ["careerGuideStatus",new TinyElement("p")]
+    ]);
+    const storage=new Map();
+    let saved=0;
+    const scope={
+        gameData:game,
+        document:{
+            createElement:tag=>new TinyElement(tag),
+            getElementById:id=>elements.get(id)||null
+        },
+        skillCategories:categories("skillCategories"),
+        jobCategories:categories("jobCategories"),
+        autoLearnElement:{checked:true},
+        localStorage:{setItem:(key,value)=>storage.set(key,value)},
+        saveGameData:()=>saved++,
+    };
+    vm.runInNewContext(guideCode,scope);
+    return {scope,game,elements,storage,saved:()=>saved,guide:scope.ProgressKnightCareerGuide};
+}
+
+test("Career selector renders all careers from the live categories",()=>{
+    const h=guideHarness();
+    h.guide.mount();
+    const select=h.elements.get("careerGuideSelect");
+    assert.equal(select.children.length,6,"All six career branches must be shown");
+    assert.equal(select.children.flatMap(g=>g.children).length,32);
+    assert.equal(select.value,"Miner","First skill-gated career should be suggested");
+    const details=h.elements.get("careerGuideRequirements");
+    assert.ok(details.children.length>=2);
+    assert.match(details.children[0].textContent,/Miner requirements/);
+});
+
+test("Clicking Train selects an unlocked skill, disables Auto-learn and saves safely",()=>{
+    const h=guideHarness({"Strength":30});
+    h.guide.mount();
+    const result=h.guide.train("Strength");
+    assert.equal(result,true);
+    assert.equal(h.game.currentSkill.name,"Strength");
+    assert.equal(h.scope.autoLearnElement.checked,false);
+    assert.equal(h.storage.get("pk-auto-learn"),"false");
+    assert.equal(h.saved(),1);
+    assert.match(h.elements.get("careerGuideStatus").textContent,/Auto-learn switched off/);
+    assert.equal(h.game.coins,undefined,"The guide must not touch the balance");
+});
+
+test("Locked skill cannot be selected and gives a clear unlock hint",()=>{
+    const h=guideHarness({"Concentration":100,"Meditation":30});
+    h.guide.mount();
+    const result=h.guide.train("Mana control");
+    assert.equal(result,false);
+    assert.equal(h.saved(),0);
+    assert.equal(h.scope.autoLearnElement.checked,true);
+    assert.match(h.elements.get("careerGuideStatus").textContent,/locked/);
+});
+
+test("Guide remains an informational checklist, not a second automation planner",()=>{
+    assert.doesNotMatch(guideCode,/setInterval\s*\(|maxLevel|Date\.now\s*\(|studyPlanner|saveVersion:/);
+    assert.match(guideCode,/gameData\.currentSkill=task/);
+    assert.match(guideCode,/autoLearnElement\.checked=false/);
+    assert.match(guideCode,/rule\.isCompleted\(\)/);
+});
