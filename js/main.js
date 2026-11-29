@@ -1,4 +1,5 @@
 var gameData = {
+    saveVersion: 1,
     taskData: {},
     itemData: {},
 
@@ -1149,7 +1150,8 @@ function replaceSaveDict(dict, saveDict) {
 }
 
 const GAME_SAVE_KEY = "gameDataSave"
-// An unreadable existing save must never be destroyed by automatic saving.
+const LEGACY_SAVE_BACKUP_KEY = "pk-save-backup-v0"
+// An unreadable or unsupported existing save must never be destroyed by automatic saving.
 let saveWriteBlocked = false
 
 function setSaveStatus(message) {
@@ -1191,12 +1193,27 @@ function loadGameData() {
         console.warn("Saved game could not be parsed; autosaving is disabled to protect it.", error)
     }
 
-    if (isValidSaveData(gameDataSave)) {
-        replaceSaveDict(gameData, gameDataSave)
-        replaceSaveDict(gameData.requirements, gameDataSave.requirements)
-        replaceSaveDict(gameData.taskData, gameDataSave.taskData)
-        replaceSaveDict(gameData.itemData, gameDataSave.itemData)
-        gameData = gameDataSave
+    if (isValidSaveData(gameDataSave) && !saveWriteBlocked) {
+        try {
+            // Important: gameData still holds newly created level-zero templates.
+            // Never use a player's progressed state as migration defaults.
+            var migration = ProgressKnightSaveMigrations.migrateSave(gameDataSave, gameData)
+            if (migration.upgraded) {
+                // Recovery snapshot is written *before* the migrated save can autosave.
+                // Never overwrite the first original backup.
+                if (!localStorage.getItem(LEGACY_SAVE_BACKUP_KEY)) {
+                    localStorage.setItem(LEGACY_SAVE_BACKUP_KEY, rawSave)
+                }
+            }
+            gameData = migration.data
+            if (migration.upgraded) {
+                setSaveStatus("Original save upgraded safely. A pre-upgrade backup is available below.")
+            }
+        } catch (error) {
+            saveWriteBlocked = true
+            console.warn("Saved game migration failed. Original save was preserved; autosave is blocked.", error)
+            setSaveStatus("This save could not be upgraded. Autosave paused to protect your progress. Download a raw backup.")
+        }
     } else if (rawSave) {
         saveWriteBlocked = true
         console.warn("Saved game has invalid data. Autosave is paused to preserve it.")
@@ -1254,6 +1271,14 @@ function restoreSaveData(data) {
         setSaveStatus("Invalid backup: this is not a compatible Progress Knight save.")
         return false
     }
+    try {
+        // Do not import a save that this version cannot safely read.
+        // The actual migration occurs after reload with clean game defaults.
+        ProgressKnightSaveMigrations.getSaveVersion(data)
+    } catch (error) {
+        setSaveStatus(error.message || "This save version is not supported.")
+        return false
+    }
     if (!window.confirm("Replace your current game with this backup?")) return false
     try {
         localStorage.setItem(GAME_SAVE_KEY, JSON.stringify(data))
@@ -1305,6 +1330,28 @@ function downloadSaveFile() {
     link.remove()
     setTimeout(function() { URL.revokeObjectURL(url) }, 1000)
     setSaveStatus(saveWriteBlocked ? "Original damaged save backed up as text." : "Backup downloaded. Keep the file somewhere safe.")
+}
+
+function downloadLegacyBackup() {
+    try {
+        var original = localStorage.getItem(LEGACY_SAVE_BACKUP_KEY)
+        if (!original) {
+            setSaveStatus("No pre-upgrade save backup is stored on this device.")
+            return
+        }
+        var blob = new Blob([original], { type: "application/json" })
+        var url = URL.createObjectURL(blob)
+        var link = document.createElement("a")
+        link.href = url
+        link.download = "progress-knight-original-pre-upgrade-save.json"
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        setTimeout(function() { URL.revokeObjectURL(url) }, 1000)
+        setSaveStatus("Original pre-upgrade save downloaded.")
+    } catch (error) {
+        setSaveStatus("Cannot access the original backup. Browser storage may be unavailable.")
+    }
 }
 
 function importSaveFile(input) {
