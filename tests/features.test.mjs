@@ -6,7 +6,7 @@ import vm from "node:vm";
 const featureText = fs.readFileSync("js/progression-features.js", "utf8");
 const migrationText = fs.readFileSync("js/save-migrations.js", "utf8");
 const gameText = fs.readFileSync("js/main.js", "utf8");
-const html = fs.readFileSync("index.html", "utf8");
+const html = fs.readFileSync("index.html", "utf8").replace(/\?v=[^"]+/g,"");
 
 const featuresContext = {};
 vm.runInNewContext(featureText, featuresContext);
