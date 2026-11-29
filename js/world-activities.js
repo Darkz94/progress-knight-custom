@@ -25,6 +25,62 @@
     ]);
     const CONTRACT_BY_ID = Object.freeze(Object.fromEntries(CONTRACTS.map(function(x) {return [x.id,x]})));
 
+    // Each contract is tied to the actual current level of a relevant skill,
+    // not historical maxLevel from a previous rebirth.
+    const CONTRACT_SKILLS = Object.freeze({
+        "beggars-round":"Concentration",
+        "harvest-work":"Productivity",
+        "miners-shift":"Strength",
+        "forged-orders":"Strength",
+        "royal-escort":"Battle tactics",
+        "arcane-service":"Mana control",
+        "carpenters-commission":"Productivity",
+        "first-savings":"Bargaining",
+        "traders-profit":"Bargaining",
+        "royal-fortune":"Productivity",
+    });
+    const MAX_CONTRACT_GOAL = 1000000000000;
+    const MAX_CONTRACT_REWARD = 1000000000000;
+    function relevantSkill(definition) {
+        return definition && (definition.skill || CONTRACT_SKILLS[definition.id]) || null;
+    }
+    function contractTerms(game, definition, entry) {
+        if (!definition) return null;
+        const basisSkill=relevantSkill(definition);
+        const task=basisSkill && game && game.taskData && game.taskData[basisSkill];
+        const currentLevel=task && Number.isFinite(task.level) && task.level>=0 ? task.level : 0;
+        // Snapshots freeze accepted goals and rewards so training or save reload
+        // cannot move the goalposts. Old in-progress contracts keep legacy terms.
+        if (entry) {
+            const hasSnapshot=Number.isSafeInteger(entry.goal) && entry.goal>0 &&
+                entry.goal<=MAX_CONTRACT_GOAL && Number.isSafeInteger(entry.reward) &&
+                entry.reward>0 && entry.reward<=MAX_CONTRACT_REWARD;
+            return {
+                goal:hasSnapshot?entry.goal:definition.goal,
+                reward:hasSnapshot?entry.reward:definition.reward,
+                basisSkill,
+                basisLevel:hasSnapshot && Number.isFinite(entry.basisLevel) &&
+                    entry.basisLevel>=0 ? entry.basisLevel : null,
+                legacy:!hasSnapshot,
+            };
+        }
+        const ratio=1+Math.min(1000000,currentLevel)/25;
+        const factor=Math.min(1000000,Math.pow(ratio,1.18));
+        const reward=Math.min(MAX_CONTRACT_REWARD,
+            Math.max(definition.reward,Math.round(definition.reward*factor)));
+        let goal=definition.goal;
+        if (definition.type==="skill") {
+            // At advanced levels a small number of levels can take a lifetime.
+            goal=Math.max(1,Math.ceil(definition.goal/Math.sqrt(1+currentLevel/35)));
+        } else if (definition.type==="work") {
+            goal=Math.ceil(definition.goal*(1+Math.min(1,Math.log2(ratio)*.14)));
+        } else if (definition.type==="earn") {
+            goal=Math.ceil(definition.goal*Math.min(20,Math.sqrt(ratio)));
+        }
+        return {goal:Math.min(MAX_CONTRACT_GOAL,goal),reward,basisSkill,
+            basisLevel:currentLevel,legacy:false};
+    }
+
     const EVENTS = Object.freeze([
         {id:"wandering-trader",title:"The Wandering Trader",icon:"🧳",
          text:"A trader arrives with valuable rumours, maps and a purse full of coins.",
@@ -113,12 +169,19 @@
                 state.completed.includes(entry.id) || state.active.some(function(x){return x.id===entry.id;})) continue;
             const c=CONTRACT_BY_ID[entry.id];
             if(c.type==="skill" && !positive(entry.startLevel)) continue;
-            state.active.push({
+            const snapshot=contractTerms(null,c,entry);
+            const restored={
                 id:entry.id,
                 startLevel:c.type==="skill"?entry.startLevel:0,
-                earned:positive(entry.earned)?Math.min(entry.earned,c.goal):0,
-                worked:positive(entry.worked)?Math.min(entry.worked,c.goal):0,
-            });
+                earned:positive(entry.earned)?Math.min(entry.earned,snapshot.goal):0,
+                worked:positive(entry.worked)?Math.min(entry.worked,snapshot.goal):0,
+            };
+            if (!snapshot.legacy) {
+                restored.goal=snapshot.goal;
+                restored.reward=snapshot.reward;
+                restored.basisLevel=snapshot.basisLevel;
+            }
+            state.active.push(restored);
         }
         return state;
     }
@@ -148,26 +211,32 @@
         if(state.active.length>=MAX_ACTIVE)return {ok:false,message:"You may accept only three contracts at once."};
         if(!contractUnlocked(game,c))return {ok:false,message:"Career or skill unlock not yet reached."};
         const task=c.type==="skill" && game.taskData[c.skill];
-        state.active.push({id:id,startLevel:task?task.level:0,earned:0,worked:0});
+        const terms=contractTerms(game,c);
+        state.active.push({
+            id:id,startLevel:task?task.level:0,earned:0,worked:0,
+            goal:terms.goal,reward:terms.reward,basisLevel:terms.basisLevel
+        });
         return {ok:true,message:c.title+" accepted."};
     }
     function progress(game,entry) {
         if(!entry)return 0;
         const c=CONTRACT_BY_ID[entry.id];if(!c)return 0;
-        if(c.type==="earn")return Math.min(c.goal,Math.max(0,entry.earned));
-        if(c.type==="work")return Math.min(c.goal,Math.max(0,entry.worked));
+        const goal=contractTerms(game,c,entry).goal;
+        if(c.type==="earn")return Math.min(goal,Math.max(0,entry.earned));
+        if(c.type==="work")return Math.min(goal,Math.max(0,entry.worked));
         const task=game.taskData && game.taskData[c.skill];
-        return Math.min(c.goal,Math.max(0,(task && task.level||0)-entry.startLevel));
+        return Math.min(goal,Math.max(0,(task && task.level||0)-entry.startLevel));
     }
     function recordTick(game,daysAdvanced,jobName,jobEarnings,rng) {
         // The caller invokes this only from the existing active game update loop.
         if(!positive(daysAdvanced)||daysAdvanced===0||game.paused)return null;
         for(const entry of game.contracts.active) {
             const c=CONTRACT_BY_ID[entry.id];if(!c)continue;
+            const goal=contractTerms(game,c,entry).goal;
             if(c.type==="earn" && positive(jobEarnings))
-                entry.earned=Math.min(c.goal,entry.earned+jobEarnings);
+                entry.earned=Math.min(goal,entry.earned+jobEarnings);
             if(c.type==="work" && c.job===jobName)
-                entry.worked=Math.min(c.goal,entry.worked+daysAdvanced);
+                entry.worked=Math.min(goal,entry.worked+daysAdvanced);
         }
         const state=game.lifeEvents;
         if(state.pending || !positive(game.days) || game.days < state.nextAtDay)return null;
@@ -189,15 +258,17 @@
         const state=game.contracts;
         if(!c || state.completed.includes(id))return {ok:false,message:"Not available to claim."};
         const entry=state.active.find(function(x){return x.id===id;});
-        if(!entry || progress(game,entry)<c.goal)return {ok:false,message:"Contract is not complete."};
-        // A coin-only reward never inserts forged XP, items, or offline time.
-        if(!positive(game.coins)||game.coins > MAX_SAFE_COINS-c.reward)
+        if(!entry)return {ok:false,message:"Contract is not active."};
+        const terms=contractTerms(game,c,entry);
+        if(progress(game,entry)<terms.goal)return {ok:false,message:"Contract is not complete."};
+        // Coin rewards scale to the accepted skill level, not the level at claim.
+        if(!positive(game.coins)||game.coins>MAX_SAFE_COINS-terms.reward)
             return {ok:false,message:"Balance cannot be safely updated."};
-        game.coins+=c.reward;
+        game.coins+=terms.reward;
         state.active=state.active.filter(function(x){return x.id!==id;});
         state.completed.push(id);
         state.lifetimeCompleted=Math.min(1000000000,state.lifetimeCompleted+1);
-        return {ok:true,message:c.title+" completed! +"+c.reward.toLocaleString()+" coins."};
+        return {ok:true,message:c.title+" completed! +"+terms.reward.toLocaleString()+" coins."};
     }
     function abandon(game,id) {
         const before=game.contracts.active.length;
@@ -248,6 +319,7 @@
         MAX_ACTIVE:MAX_ACTIVE,EVENT_GAP_DAYS:EVENT_GAP_DAYS,
         CONTRACTS:CONTRACTS,EVENTS:EVENTS,
         blankContracts:blankContracts,blankEvents:blankEvents,normalizeContracts:normalizeContracts,
+        contractTerms:contractTerms,relevantSkill:relevantSkill,
         normalizeEvents:normalizeEvents,prepare:prepare,contractUnlocked:contractUnlocked,
         accept:accept,progress:progress,recordTick:recordTick,claim:claim,abandon:abandon,
         eventDefinition:eventDefinition,chooseEvent:chooseEvent,multiplier:multiplier,resetLife:resetLife,
