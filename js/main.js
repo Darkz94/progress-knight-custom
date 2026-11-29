@@ -1518,9 +1518,12 @@ function formatCurrency(amount) {
         return {textContent: "", style: {}}
     })
     formatCoins(Math.abs(amount), {children: parts})
-    return sign + parts.map(function(part) {
+    var formatted = parts.map(function(part) {
         return String(part.textContent).trim()
     }).filter(Boolean).join(" ")
+    // The old formatter suppresses fractions smaller than one copper.
+    // Show 0c rather than an empty price in the new compact labels.
+    return sign + (formatted || "0c")
 }
 
 // Converts descriptive texts such as "Earn 2,500 coins" to "Earn 25s".
