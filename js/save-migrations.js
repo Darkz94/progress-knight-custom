@@ -155,7 +155,13 @@
     function mergeLifeEvents(saved, day) {
         const source = isRecord(saved) ? saved : {};
         return {
-            pending: isRecord(source.pending) ? { id: source.pending.id } : null,
+            pending: isRecord(source.pending) ? {
+                id: source.pending.id,
+                ...(Number.isFinite(source.pending.incomePerDay) &&
+                    source.pending.incomePerDay>=0 &&
+                    source.pending.incomePerDay<=1000000000000 ?
+                    {incomePerDay:source.pending.incomePerDay} : {})
+            } : null,
             nextAtDay: Number.isFinite(source.nextAtDay) && source.nextAtDay > 0 ?
                 source.nextAtDay : day + 270,
             lastEventId: typeof source.lastEventId === "string" ? source.lastEventId : null,

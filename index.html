@@ -116,19 +116,32 @@
             </div>
 
             <nav class="panel game-tabs" aria-label="Game sections">
-                <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Jobs</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Skills</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'studyPlannerTab')">Study Planner</div>
-                <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Shop</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'equipmentTab')">Equipment</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'businessesTab')">Businesses</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'companionsTab')">Companions</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'contractsTab')">Contracts</div>
-                <div class="w3-button w3-bar-item tabButton" id="lifeEventsTabButton" onClick="setTab(this, 'lifeEventsTab')">Life Events</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'automationTab')">Automation</div>
-                <div class="w3-button w3-bar-item tabButton" id="rebirthTabButton" onClick="setTab(this, 'rebirth')">Amulet</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'achievementsTab')">Achievements</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'settings')">Settings</div>
+                <div class="game-section-nav" role="group" aria-label="Main game areas">
+                    <button class="w3-button sectionButton" type="button" data-group="life" onclick="setTab(document.getElementById('jobTabButton'), 'jobs')">Character</button>
+                    <button class="w3-button sectionButton" type="button" data-group="assets" onclick="setTab(document.getElementById('equipmentTabButton'), 'equipmentTab')">Assets</button>
+                    <button class="w3-button sectionButton" type="button" data-group="adventure" onclick="setTab(document.getElementById('contractsTabButton'), 'contractsTab')">Adventures</button>
+                    <button class="w3-button sectionButton" type="button" data-group="progress" onclick="setTab(document.getElementById('automationTabButton'), 'automationTab')">Progress</button>
+                </div>
+                <div class="game-subtabs" data-group="life" aria-label="Character sections">
+                    <button type="button" class="w3-button tabButton" id="jobTabButton" onclick="setTab(this,'jobs')">Jobs</button>
+                    <button type="button" class="w3-button tabButton" onclick="setTab(this,'skills')">Skills</button>
+                    <button type="button" class="w3-button tabButton" id="shopTabButton" onclick="setTab(this,'shop')">Shop</button>
+                </div>
+                <div class="game-subtabs" data-group="assets" aria-label="Assets sections" hidden>
+                    <button type="button" class="w3-button tabButton" id="equipmentTabButton" onclick="setTab(this,'equipmentTab')">Equipment</button>
+                    <button type="button" class="w3-button tabButton" onclick="setTab(this,'businessesTab')">Businesses</button>
+                    <button type="button" class="w3-button tabButton" onclick="setTab(this,'companionsTab')">Companions</button>
+                </div>
+                <div class="game-subtabs" data-group="adventure" aria-label="Adventure sections" hidden>
+                    <button type="button" class="w3-button tabButton" id="contractsTabButton" onclick="setTab(this,'contractsTab')">Contracts</button>
+                    <button type="button" class="w3-button tabButton" id="lifeEventsTabButton" onclick="setTab(this,'lifeEventsTab')">Life Events</button>
+                </div>
+                <div class="game-subtabs" data-group="progress" aria-label="Progress sections" hidden>
+                    <button type="button" class="w3-button tabButton" id="automationTabButton" onclick="setTab(this,'automationTab')">Automation</button>
+                    <button type="button" class="w3-button tabButton" id="rebirthTabButton" onclick="setTab(this,'rebirth')">Amulet</button>
+                    <button type="button" class="w3-button tabButton" onclick="setTab(this,'achievementsTab')">Achievements</button>
+                    <button type="button" class="w3-button tabButton" onclick="setTab(this,'settings')">Settings</button>
+                </div>
             </nav>
 
             <div class="panel w3-padding game-content">
@@ -233,18 +246,6 @@
                     </table>
                 </div>
 
-                <div class="tab" id="studyPlannerTab">
-                    <section class="feature-intro">
-                        <h2>Study Planner</h2>
-                        <p>Choose the skills you want Auto-learn to train. High-priority skills are trained first; within the same priority, the lowest-level eligible skill wins.</p>
-                        <p>Set a target level or leave it at <strong>0 for unlimited</strong>. Excluded, locked or completed skills are skipped. Regular Auto-learn remains available.</p>
-                        <label class="feature-switch"><input id="studyPlannerEnabled" type="checkbox" onchange="setStudyPlannerEnabled(this.checked)"> Use my Study Planner</label>
-                        <p id="studyPlannerStatus" class="feature-status" role="status" aria-live="polite"></p>
-                        <p class="feature-help">The planner never adds XP or advances time on its own. Auto-learn unlocks under the original age-20 rules, and closing the game stops progression.</p>
-                    </section>
-                    <div id="studyPlannerList" class="planner-list"></div>
-                </div>
-
                 <div class="tab" id="shop">
                     <table id="itemTable" class="w3-table w3-bordered">
                     </table>
@@ -287,8 +288,8 @@
                 <div class="tab" id="contractsTab">
                     <section class="feature-intro">
                         <h2>Quests & Contracts</h2>
-                        <p>Accept up to <strong>three</strong> contracts at once. Complete work assignments, train skills or earn currency from your normal jobs, then claim one-time rewards.</p>
-                        <p class="feature-help">Contracts track progress from acceptance and reset on rebirth. Rewards are limited to one claim per contract in each life. The original careers, XP and aging are unchanged.</p>
+                        <p>Choose up to <strong>three</strong> contracts. Every offer uses your <strong>current relevant skill level</strong> to set the target and reward. Train, work or earn through normal active play to complete it.</p>
+                        <p class="feature-help">Your contract's goal and reward are locked when accepted, so levelling up afterwards cannot change the deal. Existing active contracts keep their old goals and payouts. Each contract can be claimed once per life; platinum, gold, silver and copper remain unchanged.</p>
                         <p id="contractSummary" class="world-summary"></p>
                         <p id="contractStatus" class="feature-status" role="status" aria-live="polite"></p>
                     </section>
@@ -298,8 +299,9 @@
                 <div class="tab" id="lifeEventsTab">
                     <section class="feature-intro">
                         <h2>Random Life Events</h2>
-                        <p>Encounters appear during active play based on your character's in-game age and unlocks. Choose how to respond; some options reward currency, while others let you pay for a <strong>short-lived XP bonus</strong>.</p>
-                        <p class="feature-help">Only one encounter can wait at once. Bonuses expire after a stated number of in-game days, cannot stack, and reset on rebirth. No events, rewards, or aging occur while the game is closed.</p>
+                        <p>Encounters appear during active play based on your character's in-game age and unlocks. Rewards and paid choices now scale with your <strong>current income/day</strong> when the event appears, so higher-income characters receive more worthwhile offers.</p>
+                        <p>Choose how to respond: earn currency, decline, or pay for a <strong>short-lived XP bonus</strong>. The exact amount is shown in platinum, gold, silver and copper before you decide.</p>
+                        <p class="feature-help">Only one encounter can wait at once. New encounter amounts are fixed at appearance; events already waiting before this update keep their original amounts. Bonuses expire after the stated in-game days, cannot stack, and reset on rebirth. No events, rewards, or aging occur while the game is closed.</p>
                         <p id="lifeEventSummary" class="world-summary"></p>
                         <p id="lifeEventStatus" class="feature-status" role="status" aria-live="polite"></p>
                     </section>
