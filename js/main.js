@@ -1087,6 +1087,7 @@ function progressionTick() {
     updateAchievements()
     refreshEquipmentUI()
     renderWorldPanels()
+    renderEconomyPanels()
 }
 
 
@@ -1657,6 +1658,8 @@ function rebirthReset() {
     // Restart the event schedule from the new character's age, not the old one.
     // Completed lifetime counts remain intact; current-life contracts reset.
     ProgressKnightWorld.resetLife(gameData)
+    // Purchases are made for this life; lifetime statistics are retained.
+    ProgressKnightEconomy.resetLife(gameData)
     // New equipment and paid helpers belong to this life; lifetime achievements stay.
     gameData.equipment = ProgressKnightEquipment.blankState()
     gameData.automation = {
@@ -1757,6 +1760,7 @@ const LEGACY_SAVE_BACKUP_KEY = "pk-save-backup-v0"
 const PREVIOUS_SAVE_BACKUP_KEY = "pk-save-backup-v1"
 const V2_SAVE_BACKUP_KEY = "pk-save-backup-v2"
 const V3_SAVE_BACKUP_KEY = "pk-save-backup-v3"
+const V4_SAVE_BACKUP_KEY = "pk-save-backup-v4"
 // An unreadable or unsupported existing save must never be destroyed by automatic saving.
 let saveWriteBlocked = false
 
@@ -1809,7 +1813,8 @@ function loadGameData() {
                 // Never overwrite the first original backup.
                 var backupKey = migration.fromVersion === 0 ? LEGACY_SAVE_BACKUP_KEY :
                     migration.fromVersion === 1 ? PREVIOUS_SAVE_BACKUP_KEY :
-                    migration.fromVersion === 2 ? V2_SAVE_BACKUP_KEY : V3_SAVE_BACKUP_KEY
+                    migration.fromVersion === 2 ? V2_SAVE_BACKUP_KEY :
+                    migration.fromVersion === 3 ? V3_SAVE_BACKUP_KEY : V4_SAVE_BACKUP_KEY
                 if (!localStorage.getItem(backupKey)) {
                     localStorage.setItem(backupKey, rawSave)
                 }
@@ -1874,10 +1879,15 @@ function update() {
     doCurrentTask(gameData.currentJob)
     var earnedFromJob = Math.max(0, gameData.coins - balanceBeforeJob)
     if (!plannerTraining || skillWithLowestMaxXp) doCurrentTask(gameData.currentSkill)
+    // Business earnings and companion experience advance only with the active
+    // in-game tick. Never replay time away from the browser.
+    var advancedDays = gameData.days - previousDays
+    if (advancedDays > 0 && gameData.days < getLifespan()) {
+        ProgressKnightEconomy.advance(gameData, advancedDays)
+    }
     applyExpenses()
     // World activity advances only while the existing game tick advances days.
     // No Date.now(), last-login timestamps or offline catch-up.
-    var advancedDays = gameData.days - previousDays
     if (advancedDays > 0 && gameData.days < getLifespan()) {
         ProgressKnightWorld.recordTick(gameData, advancedDays,
             gameData.currentJob.name, earnedFromJob)
@@ -2045,6 +2055,28 @@ function downloadVersion3Backup() {
     }
 }
 
+function downloadVersion4Backup() {
+    try {
+        var original = localStorage.getItem(V4_SAVE_BACKUP_KEY)
+        if (!original) {
+            setSaveStatus("No version 4 recovery backup is stored on this device.")
+            return
+        }
+        var blob = new Blob([original], {type:"application/json"})
+        var url = URL.createObjectURL(blob)
+        var link = document.createElement("a")
+        link.href = url
+        link.download = "progress-knight-original-v4-save.json"
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        setTimeout(function(){URL.revokeObjectURL(url)},1000)
+        setSaveStatus("Your original version 4 save downloaded.")
+    } catch(error) {
+        setSaveStatus("Could not access the version 4 recovery backup.")
+    }
+}
+
 function importSaveFile(input) {
     var file = input.files && input.files[0]
     if (!file) return
@@ -2190,6 +2222,7 @@ ensureAutomationState()
 ensureStudyPlannerState()
 ensureEquipmentState()
 ProgressKnightWorld.prepare(gameData)
+ProgressKnightEconomy.prepare(gameData)
 restoreInterfacePreferences()
 
 setCustomEffects()
