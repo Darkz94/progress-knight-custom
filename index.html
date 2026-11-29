@@ -4,14 +4,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" type="text/css" href="css/styles.css">
     <link rel="stylesheet" type="text/css" href="css/dark.css">
-    <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css"> 
+    <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
+    <link rel="stylesheet" href="css/custom.css"> 
     <title>Progress Knight</title>
 </head>
 <body id="body" class="dark">
-    <div class="w3-margin"> 
-        <h1>Progress Knight</h1>
-        <div style="width: 1220px; height: 600px"> 
-            <div class="panel w3-padding" style="width: 300px; height: auto; float: left">
+    <div class="app-shell">
+        <header class="app-header">
+            <div>
+                <p class="eyebrow">AN INCREMENTAL FANTASY LIFE</p>
+                <h1>Progress Knight</h1>
+                <p class="app-subtitle">Train your skills. Climb the ranks. Begin again, stronger.</p>
+            </div>
+            <span class="edition-tag">CUSTOM EDITION</span>
+        </header>
+        <div class="game-layout"> 
+            <div class="panel w3-padding game-sidebar">
                 <span id="deathText">
                     <div style="font-size: large; color: red">Age has caught up to you</div>
                     <div class="sidebar-element" style="color: gray">Your age has met your lifespan, use the amulet to rebirth before you pass away</div>
@@ -104,15 +112,15 @@
                 </span>
             </div>
 
-            <div class="panel w3-margin-left" style="width: 900px; height: 40px; float: left">
+            <nav class="panel game-tabs" aria-label="Game sections">
                 <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Jobs</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Skills</div>
                 <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Shop</div>
                 <div class="w3-button w3-bar-item tabButton" id="rebirthTabButton" onClick="setTab(this, 'rebirth')">Amulet</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'settings')" style="float: right">Settings</div>
-            </div>
+                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'settings')">Settings</div>
+            </nav>
 
-            <div class="panel w3-margin-left w3-margin-top w3-padding" style="width: 900px; height: auto; float: left">
+            <div class="panel w3-padding game-content">
                 <template class="headerRowTaskTemplate">
                     <tr>
                         <th class="category" style="width: 250px">Job</th>
@@ -203,6 +211,7 @@
                     </td> 
                 </template>
 
+                <p class="table-hint">Tip: swipe sideways to see all columns on smaller screens.</p>
                 <div class="tab" id="jobs">
                     <table id="jobTable" class="w3-table w3-bordered">
                     </table>
@@ -267,12 +276,20 @@
                 <div class="tab" id="settings">
                     <ul>
                         <li>
-                            <h2>Import/export save</h2>
-                            <button class="w3-button button" onClick="importGameData()">Import</button>
-                            <button class="w3-button button" onClick="exportGameData()">Export</button>
-                            <form style="margin-top: 16px"> 
-                                <input id="importExportBox" type="text" style="width:300px; height:30px"></input>
-                            </form>
+                            <h2>Save & backup</h2>
+                            <p>Your progress saves automatically in this browser. Download a backup before switching devices or clearing browser data.</p>
+                            <div class="save-actions">
+                                <button class="w3-button button" onClick="exportGameData()">Export code</button>
+                                <button class="w3-button button" onClick="importGameData()">Import code</button>
+                                <input id="importExportBox" type="text" aria-label="Save code to import or export" placeholder="Paste exported save code here">
+                            </div>
+                            <div class="save-actions backup-actions">
+                                <button class="w3-button button" onClick="downloadSaveFile()">Download backup file</button>
+                                <label class="backup-file-label">Restore backup file
+                                    <input type="file" accept=".json,application/json" onchange="importSaveFile(this)" aria-label="Restore Progress Knight save from JSON file">
+                                </label>
+                            </div>
+                            <p id="saveStatus" class="save-status" role="status" aria-live="polite"></p>
                         </li>
                         <li>
                             <h2>Toggle light/dark mode</h2>
@@ -286,7 +303,8 @@
                         </li>
                         <li>
                             <h2>Hard reset game</h2>
-                            <button class="w3-button button w3-red" onClick="resetGameData()">Reset</button>
+                            <p>Resets this game only. Make a backup first; this cannot be undone.</p>
+                            <button class="w3-button button w3-red" onClick="resetGameData()">Reset progress</button>
                         </li>
                     </ul>
                 </div>
