@@ -1,18 +1,18 @@
 # Progress Knight Custom — save format and migration rules
 
 **Save location:** Browser `localStorage["gameDataSave"]` (unchanged from the original game).  
-**Current save schema version:** `saveVersion: 4`.  
-**Legacy saves:** A missing `saveVersion` means original version 0. Versions 1, 2 and 3 are also supported.
+**Current save schema version:** `saveVersion: 5`.  
+**Legacy saves:** A missing `saveVersion` means original version 0. Versions 1, 2, 3 and 4 are also supported.
 
 ## What is preserved
 
-The migration retains valid coins, character age in game days, evil, previous rebirth counts, current job/skill/property/misc selection, individual task XP/level/maxLevel, completed requirements, existing purchased automation, Study Planner preferences, earned achievements, valid equipped/purchased gear, active contracts, earned contract counters and pending event choices. New careers, tasks, items, equipment, contracts, events and requirements are initialized from the current game definitions. Current requirement definitions always take precedence over old serialized DOM elements.
+The migration retains valid coins, character age in game days, evil, previous rebirth counts, current job/skill/property/misc selection, individual task XP/level/maxLevel, completed requirements, existing purchased automation, Study Planner preferences, earned achievements, valid equipped/purchased gear, active contracts, earned contract counters, pending event choices, and valid businesses/companions with upgrades and experience. New careers, tasks, items, equipment, contracts, events, businesses, companions and requirements are initialized from the current game definitions. Current requirement definitions always take precedence over old serialized DOM elements.
 
 **No timestamp-based catch-up or offline advancement exists.** Closing the browser still stops in-game work and aging.
 
 ## Recovery
 
-Before migrating a version 0 save, its exact JSON is copied to `localStorage["pk-save-backup-v0"]`. Version 1, 2 and 3 saves are copied to `localStorage["pk-save-backup-v1"]`, `localStorage["pk-save-backup-v2"]` and `localStorage["pk-save-backup-v3"]` respectively. Each recovery slot is write-once, so earlier backups remain intact. Players can download all four previous versions separately from **Settings > Save & backup**. Other export/import controls remain available.
+Before migrating a version 0 save, its exact JSON is copied to `localStorage["pk-save-backup-v0"]`. Version 1, 2, 3 and 4 saves are copied to `localStorage["pk-save-backup-v1"]`, `localStorage["pk-save-backup-v2"]`, `localStorage["pk-save-backup-v3"]` and `localStorage["pk-save-backup-v4"]` respectively. Each recovery slot is write-once, so earlier backups remain intact. Players can download all five previous versions separately from **Settings > Save & backup**. Other export/import controls remain available.
 
 If the browser cannot create that recovery copy, the original save stays untouched and autosaving is blocked. If a save is malformed, has damaged task/item records, or declares a future schema version, the original stays untouched and autosaving is blocked; the existing **Download backup file** button exports the raw unmodified string to a text file.
 
@@ -32,4 +32,4 @@ The current code uses a standalone pure `js/save-migrations.js` module so migrat
 
 ## Future work
 
-Study Planner and Achievements launched with version-2 migration support. See [Study Planner and Achievements](study-planner-achievements.md). Equipment and careers were introduced in version 3; see [Equipment & More Careers](equipment-and-careers.md). Contracts and Life Events use version 4; see [Quests and Life Events](quests-and-life-events.md). Future systems must follow the same backward-compatible process.
+Study Planner and Achievements launched with version-2 migration support. See [Study Planner and Achievements](study-planner-achievements.md). Equipment and careers were introduced in version 3; see [Equipment & More Careers](equipment-and-careers.md). Contracts and Life Events use version 4; see [Quests and Life Events](quests-and-life-events.md). Businesses and Companions use version 5; see [Businesses & Companions](businesses-companions.md). Future systems must follow the same backward-compatible process.
