@@ -256,3 +256,23 @@ test("no offline catch-up or real-time aging is introduced", () => {
     assert.doesNotMatch(script, /lastPlayedAt|offlineEarnings|offlineProgress|offlineDays/);
     assert.doesNotMatch(gameScript, /lastPlayedAt|offlineEarnings|offlineProgress|offlineDays/);
 });
+
+
+test("corrupt task or item records block migration instead of resetting earned progress", () => {
+    const brokenTask = legacySave();
+    brokenTask.taskData.Beggar = { name: "Beggar", level: "invalid", maxLevel: 300, xp: 50 };
+    assert.throws(() => saves.migrateSave(brokenTask, makeDefaults()), /Damaged saved task/i);
+
+    const brokenItem = legacySave();
+    brokenItem.itemData.Book = { name: "Unknown item" };
+    assert.throws(() => saves.migrateSave(brokenItem, makeDefaults()), /Damaged saved item/i);
+});
+
+test("missing optional legacy level fields use a zero default without touching valid fields", () => {
+    const old = legacySave();
+    delete old.taskData.Beggar.maxLevel;
+    const result = saves.migrateSave(old, makeDefaults()).data;
+    assert.equal(result.taskData.Beggar.level, 255);
+    assert.equal(result.taskData.Beggar.xp, 5412);
+    assert.equal(result.taskData.Beggar.maxLevel, 0);
+});
