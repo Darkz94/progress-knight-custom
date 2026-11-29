@@ -287,3 +287,63 @@ test("missing optional legacy level fields use a zero default without touching v
     assert.equal(result.taskData.Beggar.xp, 5412);
     assert.equal(result.taskData.Beggar.maxLevel, 0);
 });
+
+
+test("upgrading a v1 save stores a separate write-once v1 backup without replacing original v0 backup", () => {
+    const old = legacySave();
+    old.saveVersion = 1;
+    const raw = JSON.stringify(old);
+    const saved = new Map([
+        ["gameDataSave", raw],
+        ["pk-save-backup-v0", "earliest original save"],
+    ]);
+    const ctx = {
+        GAME_SAVE_KEY: "gameDataSave",
+        LEGACY_SAVE_BACKUP_KEY: "pk-save-backup-v0",
+        PREVIOUS_SAVE_BACKUP_KEY: "pk-save-backup-v1",
+        saveWriteBlocked: false,
+        gameData: makeDefaults(),
+        localStorage: {
+            getItem: key => saved.get(key) ?? null,
+            setItem: (key, value) => { saved.set(key, value); },
+        },
+        isValidSaveData: () => true,
+        ProgressKnightSaveMigrations: saves,
+        assignMethods: () => {},
+        setSaveStatus: () => {},
+        console: { warn: () => {} },
+    };
+    fn("loadGameData", ctx)();
+    assert.equal(saved.get("pk-save-backup-v0"), "earliest original save");
+    assert.equal(saved.get("pk-save-backup-v1"), raw);
+    assert.equal(saved.get("gameDataSave"), raw, "Migration must not overwrite save until the next autosave");
+    assert.equal(ctx.gameData.saveVersion, 2);
+    assert.equal(ctx.gameData.taskData.Beggar.maxLevel, 300);
+});
+
+test("version 2 saves do not produce unnecessary recovery snapshots", () => {
+    const old = legacySave();
+    old.saveVersion = 2;
+    const raw = JSON.stringify(old);
+    let writes = 0;
+    const ctx = {
+        GAME_SAVE_KEY: "gameDataSave",
+        LEGACY_SAVE_BACKUP_KEY: "pk-save-backup-v0",
+        PREVIOUS_SAVE_BACKUP_KEY: "pk-save-backup-v1",
+        saveWriteBlocked: false,
+        gameData: makeDefaults(),
+        localStorage: {
+            getItem: key => key === "gameDataSave" ? raw : null,
+            setItem: () => { writes++ },
+        },
+        isValidSaveData: () => true,
+        ProgressKnightSaveMigrations: saves,
+        assignMethods: () => {},
+        setSaveStatus: () => {},
+        console: { warn: () => {} },
+    };
+    fn("loadGameData", ctx)();
+    assert.equal(writes, 0);
+    assert.equal(ctx.saveWriteBlocked, false);
+    assert.equal(ctx.gameData.saveVersion, 2);
+});
