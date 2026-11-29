@@ -1861,7 +1861,7 @@ function refreshRecoveryBackups() {
     try {
         for (var i = 0; i < localStorage.length; i++) {
             var key = localStorage.key(i)
-            var match = /^pk-save-backup-v(\\d+)$/.exec(key || "")
+            var match = /^pk-save-backup-v(\d+)$/.exec(key || "")
             if (match && localStorage.getItem(key)) {
                 var version = Number(match[1])
                 if (Number.isSafeInteger(version)) keys.push({key:key,version:version})
@@ -1900,7 +1900,7 @@ function downloadSelectedRecoveryBackup() {
     var picker = document.getElementById("recoveryBackupSelect")
     if (!picker) return
     var key = picker.value
-    var match = /^pk-save-backup-v(\\d+)$/.exec(key || "")
+    var match = /^pk-save-backup-v(\d+)$/.exec(key || "")
     if (!match) {
         setSaveStatus("Choose an available recovery version first.")
         return
