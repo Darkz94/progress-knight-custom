@@ -1,5 +1,5 @@
 var gameData = {
-    saveVersion: 3,
+    saveVersion: 4,
     taskData: {},
     itemData: {},
 
@@ -23,6 +23,9 @@ var gameData = {
     studyPlanner: { enabled: false, entries: {} },
     achievements: { completed: {} },
     equipment: { owned: {}, equipped: { weapon: null, armour: null, tool: null, accessory: null } },
+    contracts: { active: [], completed: [], lifetimeCompleted: 0 },
+    lifeEvents: { pending: null, nextAtDay: 365 * 14 + 270, lastEventId: null,
+        boost: null, lifetimeResolved: 0 },
 }
 
 var tempData = {}
@@ -274,6 +277,9 @@ function addMultipliers() {
             task.xpMultipliers.push(function() {
                 return ProgressKnightEquipment.multiplier(gameData, "jobXp")
             })
+            task.xpMultipliers.push(function() {
+                return ProgressKnightWorld.multiplier(gameData, "jobXp")
+            })
             if (jobCategories["Guild Professions"].includes(task.name) ||
                 jobCategories["Common work"].includes(task.name)) {
                 task.xpMultipliers.push(function() {
@@ -283,6 +289,9 @@ function addMultipliers() {
         } else if (task instanceof Skill) {
             task.xpMultipliers.push(function() {
                 return ProgressKnightEquipment.multiplier(gameData, "skillXp")
+            })
+            task.xpMultipliers.push(function() {
+                return ProgressKnightWorld.multiplier(gameData, "skillXp")
             })
         }
 
@@ -1053,8 +1062,166 @@ function progressionTick() {
     renderStudyPlannerStatus()
     updateAchievements()
     refreshEquipmentUI()
+    renderWorldPanels()
 }
 
+
+
+/* Quests and Life Events: UI only. State and rewards live in world-activities.js. */
+function worldNode(tag, cssClass, content) {
+    var node = document.createElement(tag)
+    if (cssClass) node.className = cssClass
+    if (content !== undefined) node.textContent = String(content)
+    return node
+}
+function setWorldStatus(id, message) {
+    var node = document.getElementById(id)
+    if (node) node.textContent = message
+}
+function handleContractAction(action, id) {
+    var result
+    if (action === "accept") result = ProgressKnightWorld.accept(gameData, id)
+    else if (action === "claim") result = ProgressKnightWorld.claim(gameData, id)
+    else if (action === "abandon") {
+        if (!window.confirm("Abandon this contract? Its current progress will be lost.")) return
+        var abandoned = ProgressKnightWorld.abandon(gameData, id)
+        result = {ok:abandoned, message:abandoned ? "Contract abandoned." : "Contract was not active."}
+    } else return
+    if (result.ok) saveGameData()
+    setWorldStatus("contractStatus", result.message)
+    renderWorldPanels()
+}
+function handleEventChoice(id) {
+    var result = ProgressKnightWorld.chooseEvent(gameData, id)
+    if (result.ok) saveGameData()
+    setWorldStatus("lifeEventStatus", result.message)
+    renderWorldPanels()
+}
+function showLifeEvents() {
+    var tab = document.getElementById("lifeEventsTabButton")
+    if (tab) setTab(tab, "lifeEventsTab")
+}
+function renderWorldPanels() {
+    var contracts = gameData.contracts
+    var events = gameData.lifeEvents
+    if (!contracts || !events) return
+
+    var summary = document.getElementById("contractSummary")
+    if (summary) summary.textContent = contracts.active.length + "/" + ProgressKnightWorld.MAX_ACTIVE +
+        " active contracts · " + contracts.completed.length + " completed this life · " +
+        contracts.lifetimeCompleted + " claimed across all lives"
+
+    var holder = document.getElementById("contractCatalog")
+    if (holder) {
+        holder.replaceChildren()
+        var activeTitle = worldNode("h3", "world-section-title", "Active contracts")
+        holder.appendChild(activeTitle)
+        if (contracts.active.length === 0) {
+            holder.appendChild(worldNode("p","world-empty","No active contracts. Choose up to three below."))
+        }
+        var renderContract = function(c, entry, completed) {
+            var card = worldNode("article","world-card"+(completed?" world-completed":""))
+            var header = worldNode("div","world-card-head")
+            header.appendChild(worldNode("strong","",c.title))
+            header.appendChild(worldNode("span","world-reward","+"+c.reward.toLocaleString()+" coins"))
+            card.appendChild(header)
+            card.appendChild(worldNode("p","",c.description))
+            if (entry) {
+                var value = ProgressKnightWorld.progress(gameData,entry)
+                var unit = c.type === "work" ? " days" : c.type === "earn" ? " coins" : " levels"
+                card.appendChild(worldNode("p","world-progress",
+                    Math.floor(value).toLocaleString()+" / "+c.goal.toLocaleString()+unit))
+            } else if (completed) {
+                card.appendChild(worldNode("p","world-progress","✓ Claimed this life"))
+            } else if (c.unlock) {
+                var criterion = c.unlock.job || c.unlock.skill
+                card.appendChild(worldNode("p","world-requirement","Unlock: "+criterion+
+                    " level "+c.unlock.level))
+            }
+            var actions = worldNode("div","world-actions")
+            if (entry) {
+                var claim = worldNode("button","w3-button button","Claim reward")
+                claim.disabled = ProgressKnightWorld.progress(gameData,entry) < c.goal
+                claim.addEventListener("click",function(){handleContractAction("claim",c.id)})
+                actions.appendChild(claim)
+                var abandon = worldNode("button","w3-button button world-subtle","Abandon")
+                abandon.addEventListener("click",function(){handleContractAction("abandon",c.id)})
+                actions.appendChild(abandon)
+            } else if (!completed) {
+                var accept = worldNode("button","w3-button button","Accept contract")
+                accept.disabled = contracts.active.length >= ProgressKnightWorld.MAX_ACTIVE ||
+                    !ProgressKnightWorld.contractUnlocked(gameData,c)
+                accept.addEventListener("click",function(){handleContractAction("accept",c.id)})
+                actions.appendChild(accept)
+            }
+            if (actions.childNodes.length) card.appendChild(actions)
+            return card
+        }
+        var activeGrid = worldNode("div","world-grid")
+        for (const entry of contracts.active) {
+            var definition = ProgressKnightWorld.CONTRACTS.find(function(c){return c.id===entry.id})
+            if (definition) activeGrid.appendChild(renderContract(definition,entry,false))
+        }
+        holder.appendChild(activeGrid)
+        holder.appendChild(worldNode("h3","world-section-title","Available contracts"))
+        var availableGrid = worldNode("div","world-grid")
+        for (const c of ProgressKnightWorld.CONTRACTS) {
+            if (!contracts.active.some(function(x){return x.id===c.id}) &&
+                !contracts.completed.includes(c.id)) availableGrid.appendChild(renderContract(c,null,false))
+        }
+        if (!availableGrid.childNodes.length) availableGrid.appendChild(
+            worldNode("p","world-empty","All contracts have been completed or accepted this life."))
+        holder.appendChild(availableGrid)
+        if (contracts.completed.length) {
+            holder.appendChild(worldNode("h3","world-section-title","Completed this life"))
+            var completedGrid = worldNode("div","world-grid")
+            for (const c of ProgressKnightWorld.CONTRACTS) {
+                if(contracts.completed.includes(c.id))completedGrid.appendChild(renderContract(c,null,true))
+            }
+            holder.appendChild(completedGrid)
+        }
+    }
+
+    var notice = document.getElementById("worldEventNotice")
+    var pending = ProgressKnightWorld.eventDefinition(gameData)
+    if (notice) notice.hidden = !pending
+    var tab = document.getElementById("lifeEventsTabButton")
+    if (tab) tab.textContent = pending ? "Life Events (1)" : "Life Events"
+    var eventPanel = document.getElementById("lifeEventPanel")
+    if (eventPanel) {
+        eventPanel.replaceChildren()
+        if (pending) {
+            var card = worldNode("article","world-event-card")
+            card.appendChild(worldNode("h3","",pending.icon+" "+pending.title))
+            card.appendChild(worldNode("p","",pending.text))
+            var choices = worldNode("div","world-event-choices")
+            for (const option of pending.options) {
+                var button = worldNode("button","w3-button button",option.label)
+                button.disabled = gameData.coins + option.coins < 0
+                button.addEventListener("click",function(){handleEventChoice(option.id)})
+                choices.appendChild(button)
+            }
+            card.appendChild(choices)
+            eventPanel.appendChild(card)
+        } else {
+            eventPanel.appendChild(worldNode("p","world-empty",
+                "No encounter waiting. New opportunities appear only as your character advances through active in-game days."))
+            var daysLeft = Math.max(0,Math.ceil(events.nextAtDay-gameData.days))
+            eventPanel.appendChild(worldNode("p","world-event-next",
+                "Next opportunity in approximately "+daysLeft.toLocaleString()+" in-game days."))
+        }
+        if(events.boost && events.boost.untilDay>gameData.days) {
+            var b=events.boost
+            var kind=b.type==="jobXp"?"Job XP":"Skill XP"
+            eventPanel.appendChild(worldNode("p","world-active-boost",
+                "Active bonus: +"+Math.round(b.bonus*100)+"% "+kind+" for "+
+                Math.ceil(b.untilDay-gameData.days)+" more in-game days."))
+        }
+    }
+    var eventSummary = document.getElementById("lifeEventSummary")
+    if (eventSummary) eventSummary.textContent =
+        events.lifetimeResolved+" events resolved across all lives"
+}
 
 /* One-life Equipment & Upgrades. Separate from the original rent-based Shop. */
 function ensureEquipmentState() {
@@ -1432,6 +1599,9 @@ function rebirthReset() {
 
     gameData.coins = 0
     gameData.days = 365 * 14
+    // Restart the event schedule from the new character's age, not the old one.
+    // Completed lifetime counts remain intact; current-life contracts reset.
+    ProgressKnightWorld.resetLife(gameData)
     // New equipment and paid helpers belong to this life; lifetime achievements stay.
     gameData.equipment = ProgressKnightEquipment.blankState()
     gameData.automation = {
@@ -1531,6 +1701,7 @@ const GAME_SAVE_KEY = "gameDataSave"
 const LEGACY_SAVE_BACKUP_KEY = "pk-save-backup-v0"
 const PREVIOUS_SAVE_BACKUP_KEY = "pk-save-backup-v1"
 const V2_SAVE_BACKUP_KEY = "pk-save-backup-v2"
+const V3_SAVE_BACKUP_KEY = "pk-save-backup-v3"
 // An unreadable or unsupported existing save must never be destroyed by automatic saving.
 let saveWriteBlocked = false
 
@@ -1582,7 +1753,8 @@ function loadGameData() {
                 // Recovery snapshot is written *before* the migrated save can autosave.
                 // Never overwrite the first original backup.
                 var backupKey = migration.fromVersion === 0 ? LEGACY_SAVE_BACKUP_KEY :
-                    migration.fromVersion === 1 ? PREVIOUS_SAVE_BACKUP_KEY : V2_SAVE_BACKUP_KEY
+                    migration.fromVersion === 1 ? PREVIOUS_SAVE_BACKUP_KEY :
+                    migration.fromVersion === 2 ? V2_SAVE_BACKUP_KEY : V3_SAVE_BACKUP_KEY
                 if (!localStorage.getItem(backupKey)) {
                     localStorage.setItem(backupKey, rawSave)
                 }
@@ -1632,6 +1804,7 @@ function ensureActiveTasksAreUnlocked() {
 }
 
 function update() {
+    var previousDays = gameData.days
     increaseDays()
     ensureActiveTasksAreUnlocked()
     autoPromote()
@@ -1642,9 +1815,18 @@ function update() {
         gameData.requirements["Automation"].isCompleted()
     if (plannerTraining) setSkillWithLowestMaxXp()
     autoLearn()
+    var balanceBeforeJob = gameData.coins
     doCurrentTask(gameData.currentJob)
+    var earnedFromJob = Math.max(0, gameData.coins - balanceBeforeJob)
     if (!plannerTraining || skillWithLowestMaxXp) doCurrentTask(gameData.currentSkill)
     applyExpenses()
+    // World activity advances only while the existing game tick advances days.
+    // No Date.now(), last-login timestamps or offline catch-up.
+    var advancedDays = gameData.days - previousDays
+    if (advancedDays > 0 && gameData.days < getLifespan()) {
+        ProgressKnightWorld.recordTick(gameData, advancedDays,
+            gameData.currentJob.name, earnedFromJob)
+    }
     updateUI()
 }
 
@@ -1783,6 +1965,28 @@ function downloadVersion2Backup() {
         setSaveStatus("Your version 2 save has been downloaded.")
     } catch (error) {
         setSaveStatus("Cannot access the version 2 backup. Browser storage may be unavailable.")
+    }
+}
+
+function downloadVersion3Backup() {
+    try {
+        var original = localStorage.getItem(V3_SAVE_BACKUP_KEY)
+        if (!original) {
+            setSaveStatus("No version 3 backup is stored on this device.")
+            return
+        }
+        var blob = new Blob([original], { type: "application/json" })
+        var url = URL.createObjectURL(blob)
+        var link = document.createElement("a")
+        link.href = url
+        link.download = "progress-knight-original-v3-save.json"
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        setTimeout(function() { URL.revokeObjectURL(url) }, 1000)
+        setSaveStatus("Original version 3 save downloaded.")
+    } catch (error) {
+        setSaveStatus("Could not access the version 3 recovery backup.")
     }
 }
 
@@ -1930,6 +2134,7 @@ loadGameData()
 ensureAutomationState()
 ensureStudyPlannerState()
 ensureEquipmentState()
+ProgressKnightWorld.prepare(gameData)
 restoreInterfacePreferences()
 
 setCustomEffects()

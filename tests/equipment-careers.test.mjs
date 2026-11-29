@@ -205,7 +205,7 @@ test("Rebirth resets purchased gear but retains original rebirth rules and achie
 
 test("Older-version saves receive equipment defaults and new jobs without resetting levels", () => {
     const defaults = {
-        coins:0, days:14*365, saveVersion:3, evil:0,
+        coins:0, days:14*365, saveVersion:4, evil:0,
         taskData: {
             Beggar:{name:"Beggar",baseData:{name:"Beggar",income:5},
                 level:0,maxLevel:0,xp:0,id:"row Beggar",xpMultipliers:[],incomeMultipliers:[]},
@@ -230,7 +230,7 @@ test("Older-version saves receive equipment defaults and new jobs without resett
         delete old.equipment;
         const m = Saves.migrateSave(old,defaults);
         assert.equal(m.upgraded,true);
-        assert.equal(m.data.saveVersion,3);
+        assert.equal(m.data.saveVersion,4);
         assert.equal(m.data.coins,123456);
         assert.equal(m.data.taskData.Beggar.level,25);
         assert.equal(m.data.taskData.Carpenter.level,0);
@@ -238,7 +238,7 @@ test("Older-version saves receive equipment defaults and new jobs without resett
     }
 });
 
-test("Save v3 keeps owned equipment, and no future saves are silently downgraded", () => {
+test("Save v4 keeps owned equipment, and no future saves are silently downgraded", () => {
     const equipment = {owned:{"forged-blade":2},equipped:{weapon:"forged-blade"}};
     const defaults = {
         coins:2,days:5110,taskData:{Beggar:{name:"Beggar",level:0,maxLevel:0,xp:0,
@@ -248,12 +248,12 @@ test("Save v3 keeps owned equipment, and no future saves are silently downgraded
         currentJob:{name:"Beggar"},currentSkill:{name:"Concentration"},
         currentProperty:{name:"Homeless"},currentMisc:[],equipment:Gear.blankState()
     };
-    const saved={...defaults,saveVersion:3,equipment};
+    const saved={...defaults,saveVersion:4,equipment};
     const result=Saves.migrateSave(JSON.parse(JSON.stringify(saved)),defaults);
     assert.equal(result.upgraded,false);
     assert.equal(result.data.equipment.owned["forged-blade"],2);
     assert.equal(result.data.equipment.equipped.weapon,"forged-blade");
-    assert.throws(()=>Saves.migrateSave({...saved,saveVersion:4},defaults),/newer version/i);
+    assert.throws(()=>Saves.migrateSave({...saved,saveVersion:5},defaults),/newer version/i);
 });
 
 test("No offline earnings, age jumps or catch-up are added", () => {

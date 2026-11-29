@@ -88,6 +88,9 @@
                 <div style="font-size: large"><span style="color: rgb(15, 105, 207)">Happiness: </span><span id="happinessDisplay"></span></div>
                 <div style="color: gray" class="sidebar-element">Affects all xp gain</div>
 
+                <button id="worldEventNotice" class="w3-button button world-sidebar-notice" type="button"
+                    onclick="showLifeEvents()" hidden>✨ A life event is waiting — choose your outcome</button>
+
                 <span id="evilInfo">
                     <div style="font-size: large"><span style="color: rgb(200, 0, 0)">Evil: </span><span id="evilDisplay"></span></div>
                     <div style="color: gray" class="sidebar-element">Affects dark magic xp gain</div>
@@ -118,6 +121,8 @@
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'studyPlannerTab')">Study Planner</div>
                 <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Shop</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'equipmentTab')">Equipment</div>
+                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'contractsTab')">Contracts</div>
+                <div class="w3-button w3-bar-item tabButton" id="lifeEventsTabButton" onClick="setTab(this, 'lifeEventsTab')">Life Events</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'automationTab')">Automation</div>
                 <div class="w3-button w3-bar-item tabButton" id="rebirthTabButton" onClick="setTab(this, 'rebirth')">Amulet</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'achievementsTab')">Achievements</div>
@@ -255,6 +260,28 @@
                     <div id="equipmentCatalog" class="equipment-catalog"></div>
                 </div>
 
+                <div class="tab" id="contractsTab">
+                    <section class="feature-intro">
+                        <h2>Quests & Contracts</h2>
+                        <p>Accept up to <strong>three</strong> contracts at once. Complete work assignments, train skills or earn coins from your normal jobs, then claim one-time coin rewards.</p>
+                        <p class="feature-help">Contracts track progress from acceptance and reset on rebirth. Rewards are limited to one claim per contract in each life. The original careers, XP and aging are unchanged.</p>
+                        <p id="contractSummary" class="world-summary"></p>
+                        <p id="contractStatus" class="feature-status" role="status" aria-live="polite"></p>
+                    </section>
+                    <div id="contractCatalog"></div>
+                </div>
+
+                <div class="tab" id="lifeEventsTab">
+                    <section class="feature-intro">
+                        <h2>Random Life Events</h2>
+                        <p>Encounters appear during active play based on your character's in-game age and unlocks. Choose how to respond; some options give coins, while others spend coins for a <strong>short-lived XP bonus</strong>.</p>
+                        <p class="feature-help">Only one encounter can wait at once. Bonuses expire after a stated number of in-game days, cannot stack, and reset on rebirth. No events, rewards, or aging occur while the game is closed.</p>
+                        <p id="lifeEventSummary" class="world-summary"></p>
+                        <p id="lifeEventStatus" class="feature-status" role="status" aria-live="polite"></p>
+                    </section>
+                    <div id="lifeEventPanel"></div>
+                </div>
+
                 <div class="tab" id="automationTab">
                     <div class="automation-intro">
                         <h2>Guild Automation</h2>
@@ -351,6 +378,7 @@
                                 <button class="w3-button button" onClick="downloadLegacyBackup()">Download original v0 backup</button>
                                 <button class="w3-button button" onClick="downloadPreviousBackup()">Download previous v1 backup</button>
                                 <button class="w3-button button" onClick="downloadVersion2Backup()">Download previous v2 backup</button>
+                                <button class="w3-button button" onClick="downloadVersion3Backup()">Download previous v3 backup</button>
                                 <label class="backup-file-label">Restore backup file
                                     <input type="file" accept=".json,application/json" onchange="importSaveFile(this)" aria-label="Restore Progress Knight save from JSON file">
                                 </label>
@@ -384,6 +412,7 @@
 <script type="text/javascript" src="js/save-migrations.js"></script>
 <script type="text/javascript" src="js/progression-features.js"></script>
 <script type="text/javascript" src="js/equipment.js"></script>
+<script type="text/javascript" src="js/world-activities.js"></script>
 <script type="text/javascript" src="js/main.js"></script>
 
 </html>

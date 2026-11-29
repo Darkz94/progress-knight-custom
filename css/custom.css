@@ -185,3 +185,42 @@ body.dark {
 @media (max-width: 860px) { .gear-grid { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 760px) { .gear-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (max-width: 560px) { .gear-grid { grid-template-columns: minmax(0,1fr); } .equipment-slots { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+
+
+/* Phase 5 — contracts and choice-driven life events */
+.game-sidebar #worldEventNotice { display: block; width: 100%; text-align: left; white-space: normal; margin: 14px 0;
+    border: 1px solid var(--pk-accent); background: var(--pk-accent-soft); color: var(--pk-ink);
+    border-radius: 10px; padding: 12px; font-size: 12px; font-weight: 750; }
+.game-sidebar #worldEventNotice[hidden] { display: none !important; }
+.world-summary { margin: 12px 0; font-size: 12px; font-weight: 800; background: var(--pk-accent-soft);
+    color: var(--pk-ink) !important; border: 1px solid var(--pk-border); padding: 13px 15px; border-radius: 10px; }
+.world-section-title { padding-bottom: 8px; margin: 22px 0 12px; font-size: 18px; font-weight: 800;
+    color: var(--pk-accent); border-bottom: 1px solid var(--pk-border); }
+.world-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.world-card { border: 1px solid var(--pk-border); border-radius: 14px; padding: 16px; background: var(--pk-surface-soft);
+    display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.world-card.world-completed { opacity: .76; }
+.world-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.world-card-head strong { font-size: 15px; overflow-wrap: anywhere; }
+.world-reward { flex-shrink: 0; border-radius: 8px; background: var(--pk-accent-soft); color: var(--pk-accent);
+    padding: 5px 8px; font-size: 11px; font-weight: 800; }
+.world-card p { color: var(--pk-muted); margin: 0; font-size: 12px; }
+.world-card .world-progress { font-size: 13px; font-weight: 800; color: var(--pk-ink); }
+.world-card .world-requirement { font-size: 11px; }
+.world-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.world-actions .button, .world-event-choices .button { border-radius: 9px; padding: 9px 12px; min-height: 38px; font-size: 12px; }
+.world-actions button:disabled, .world-event-choices button:disabled { opacity: .5; cursor: not-allowed; }
+.world-actions .world-subtle { color: var(--pk-muted) !important; background: var(--pk-surface) !important; }
+.world-empty { color: var(--pk-muted); padding: 15px; border: 1px dashed var(--pk-border); border-radius: 12px; }
+.world-event-card { border: 1px solid var(--pk-accent); border-radius: 17px; padding: 22px;
+    background: var(--pk-surface-soft); }
+.world-event-card h3 { margin: 0 0 12px; font-size: 22px; font-weight: 800; }
+.world-event-card p { color: var(--pk-muted); margin: 0 0 15px; }
+.world-event-choices { display: flex; flex-direction: column; gap: 9px; align-items: stretch; }
+.world-event-choices .button { text-align: left; white-space: normal; }
+.world-active-boost { color: var(--pk-ink); background: var(--pk-accent-soft);
+    padding: 12px 15px; border-radius: 10px; margin: 14px 0; border: 1px solid var(--pk-border); }
+.world-event-next { color: var(--pk-muted); font-size: 13px; }
+@media (max-width: 1120px) { .world-grid { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 760px) { .world-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 600px) { .world-grid { grid-template-columns: minmax(0,1fr); } }

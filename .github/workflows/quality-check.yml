@@ -30,6 +30,8 @@ jobs:
           node --check js/save-migrations.js
           node --check js/progression-features.js
           node --check js/equipment.js
+          node --check js/world-activities.js
+          node --check tests/world-activities.test.mjs
           node --check tests/equipment-careers.test.mjs
           node --check tests/features.test.mjs
           node --check tests/regression.test.mjs
