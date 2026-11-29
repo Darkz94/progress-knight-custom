@@ -1,5 +1,5 @@
 var gameData = {
-    saveVersion: 3,
+    saveVersion: 4,
     taskData: {},
     itemData: {},
 
@@ -23,6 +23,9 @@ var gameData = {
     studyPlanner: { enabled: false, entries: {} },
     achievements: { completed: {} },
     equipment: { owned: {}, equipped: { weapon: null, armour: null, tool: null, accessory: null } },
+    contracts: { active: [], completed: [], lifetimeCompleted: 0 },
+    lifeEvents: { pending: null, nextAtDay: 365 * 14 + 270, lastEventId: null,
+        boost: null, lifetimeResolved: 0 },
 }
 
 var tempData = {}
@@ -274,6 +277,9 @@ function addMultipliers() {
             task.xpMultipliers.push(function() {
                 return ProgressKnightEquipment.multiplier(gameData, "jobXp")
             })
+            task.xpMultipliers.push(function() {
+                return ProgressKnightWorld.multiplier(gameData, "jobXp")
+            })
             if (jobCategories["Guild Professions"].includes(task.name) ||
                 jobCategories["Common work"].includes(task.name)) {
                 task.xpMultipliers.push(function() {
@@ -283,6 +289,9 @@ function addMultipliers() {
         } else if (task instanceof Skill) {
             task.xpMultipliers.push(function() {
                 return ProgressKnightEquipment.multiplier(gameData, "skillXp")
+            })
+            task.xpMultipliers.push(function() {
+                return ProgressKnightWorld.multiplier(gameData, "skillXp")
             })
         }
 
@@ -1053,6 +1062,7 @@ function progressionTick() {
     renderStudyPlannerStatus()
     updateAchievements()
     refreshEquipmentUI()
+    renderWorldPanels()
 }
 
 
@@ -1432,6 +1442,8 @@ function rebirthReset() {
 
     gameData.coins = 0
     gameData.days = 365 * 14
+    // Contracts and pending events reset each life; lifetime counters survive.
+    ProgressKnightWorld.resetLife(gameData)
     // New equipment and paid helpers belong to this life; lifetime achievements stay.
     gameData.equipment = ProgressKnightEquipment.blankState()
     gameData.automation = {
@@ -1531,6 +1543,7 @@ const GAME_SAVE_KEY = "gameDataSave"
 const LEGACY_SAVE_BACKUP_KEY = "pk-save-backup-v0"
 const PREVIOUS_SAVE_BACKUP_KEY = "pk-save-backup-v1"
 const V2_SAVE_BACKUP_KEY = "pk-save-backup-v2"
+const V3_SAVE_BACKUP_KEY = "pk-save-backup-v3"
 // An unreadable or unsupported existing save must never be destroyed by automatic saving.
 let saveWriteBlocked = false
 
@@ -1582,7 +1595,8 @@ function loadGameData() {
                 // Recovery snapshot is written *before* the migrated save can autosave.
                 // Never overwrite the first original backup.
                 var backupKey = migration.fromVersion === 0 ? LEGACY_SAVE_BACKUP_KEY :
-                    migration.fromVersion === 1 ? PREVIOUS_SAVE_BACKUP_KEY : V2_SAVE_BACKUP_KEY
+                    migration.fromVersion === 1 ? PREVIOUS_SAVE_BACKUP_KEY :
+                    migration.fromVersion === 2 ? V2_SAVE_BACKUP_KEY : V3_SAVE_BACKUP_KEY
                 if (!localStorage.getItem(backupKey)) {
                     localStorage.setItem(backupKey, rawSave)
                 }
@@ -1632,6 +1646,7 @@ function ensureActiveTasksAreUnlocked() {
 }
 
 function update() {
+    var previousDays = gameData.days
     increaseDays()
     ensureActiveTasksAreUnlocked()
     autoPromote()
@@ -1642,9 +1657,18 @@ function update() {
         gameData.requirements["Automation"].isCompleted()
     if (plannerTraining) setSkillWithLowestMaxXp()
     autoLearn()
+    var balanceBeforeJob = gameData.coins
     doCurrentTask(gameData.currentJob)
+    var earnedFromJob = Math.max(0, gameData.coins - balanceBeforeJob)
     if (!plannerTraining || skillWithLowestMaxXp) doCurrentTask(gameData.currentSkill)
     applyExpenses()
+    // World activity advances only while the existing game tick advances days.
+    // No Date.now(), last-login timestamps or offline catch-up.
+    var advancedDays = gameData.days - previousDays
+    if (advancedDays > 0 && gameData.days < getLifespan()) {
+        ProgressKnightWorld.recordTick(gameData, advancedDays,
+            gameData.currentJob.name, earnedFromJob)
+    }
     updateUI()
 }
 
@@ -1783,6 +1807,28 @@ function downloadVersion2Backup() {
         setSaveStatus("Your version 2 save has been downloaded.")
     } catch (error) {
         setSaveStatus("Cannot access the version 2 backup. Browser storage may be unavailable.")
+    }
+}
+
+function downloadVersion3Backup() {
+    try {
+        var original = localStorage.getItem(V3_SAVE_BACKUP_KEY)
+        if (!original) {
+            setSaveStatus("No version 3 backup is stored on this device.")
+            return
+        }
+        var blob = new Blob([original], { type: "application/json" })
+        var url = URL.createObjectURL(blob)
+        var link = document.createElement("a")
+        link.href = url
+        link.download = "progress-knight-original-v3-save.json"
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        setTimeout(function() { URL.revokeObjectURL(url) }, 1000)
+        setSaveStatus("Original version 3 save downloaded.")
+    } catch (error) {
+        setSaveStatus("Could not access the version 3 recovery backup.")
     }
 }
 
@@ -1930,6 +1976,7 @@ loadGameData()
 ensureAutomationState()
 ensureStudyPlannerState()
 ensureEquipmentState()
+ProgressKnightWorld.prepare(gameData)
 restoreInterfacePreferences()
 
 setCustomEffects()
