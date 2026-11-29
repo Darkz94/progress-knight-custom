@@ -707,11 +707,11 @@ function getNextEntity(data, categoryType, entityName) {
 }
 
 function autoPromote() {
-    if (!autoPromoteElement.checked) return
+    if (!autoPromoteElement.checked || !gameData.currentJob) return
     var nextEntity = getNextEntity(gameData.taskData, jobCategories, gameData.currentJob.name)
     if (nextEntity == null) return
     var requirement = gameData.requirements[nextEntity.name]
-    if (requirement.isCompleted()) gameData.currentJob = nextEntity
+    if (requirement && requirement.isCompleted()) gameData.currentJob = nextEntity
 }
 
 function checkSkillSkipped(skill) {
@@ -731,7 +731,8 @@ function setSkillWithLowestMaxXp() {
         }
     }
 
-    if (xpDict == {}) {
+    // Objects cannot be compared to {} by value. Always choose a safe unlocked fallback.
+    if (Object.keys(xpDict).length === 0) {
         skillWithLowestMaxXp = gameData.taskData["Concentration"]
         return
     }
@@ -759,6 +760,8 @@ function getKeyOfLowestValueFromDict(dict) {
 
 function autoLearn() {
     if (!autoLearnElement.checked || !skillWithLowestMaxXp) return
+    var requirement = gameData.requirements[skillWithLowestMaxXp.name]
+    if (!requirement || !requirement.isCompleted()) return
     gameData.currentSkill = skillWithLowestMaxXp
 }
 
@@ -839,7 +842,27 @@ function getElementsByClass(className) {
 
 function setLightDarkMode() {
     var body = document.getElementById("body")
-    body.classList.contains("dark") ? body.classList.remove("dark") : body.classList.add("dark")
+    body.classList.toggle("dark")
+    try {
+        localStorage.setItem("pk-theme", body.classList.contains("dark") ? "dark" : "light")
+    } catch (error) { console.warn("Could not save theme preference", error) }
+}
+
+function restoreInterfacePreferences() {
+    try {
+        var theme = localStorage.getItem("pk-theme")
+        if (theme === "light") document.getElementById("body").classList.remove("dark")
+        if (theme === "dark") document.getElementById("body").classList.add("dark")
+        autoPromoteElement.checked = localStorage.getItem("pk-auto-promote") === "true"
+        autoLearnElement.checked = localStorage.getItem("pk-auto-learn") === "true"
+    } catch (error) { console.warn("Could not load interface preferences", error) }
+
+    autoPromoteElement.addEventListener("change", function() {
+        try { localStorage.setItem("pk-auto-promote", String(autoPromoteElement.checked)) } catch (error) {}
+    })
+    autoLearnElement.addEventListener("change", function() {
+        try { localStorage.setItem("pk-auto-learn", String(autoLearnElement.checked)) } catch (error) {}
+    })
 }
 
 function removeSpaces(string) {
@@ -977,20 +1000,53 @@ function replaceSaveDict(dict, saveDict) {
     }
 }
 
+const GAME_SAVE_KEY = "gameDataSave"
+
+function setSaveStatus(message) {
+    var status = document.getElementById("saveStatus")
+    if (status) status.textContent = message
+}
+
+function isValidSaveData(data) {
+    if (!data || typeof data !== "object" || Array.isArray(data)) return false
+    if (!data.taskData || !data.itemData || !data.requirements) return false
+    if (!Number.isFinite(data.coins) || !Number.isFinite(data.days)) return false
+    if (!data.currentJob || !Object.prototype.hasOwnProperty.call(jobBaseData, data.currentJob.name)) return false
+    if (!data.currentSkill || !Object.prototype.hasOwnProperty.call(skillBaseData, data.currentSkill.name)) return false
+    if (!data.currentProperty || !Object.prototype.hasOwnProperty.call(itemBaseData, data.currentProperty.name)) return false
+    if (!Array.isArray(data.currentMisc)) return false
+    return data.currentMisc.every(function(item) {
+        return item && Object.prototype.hasOwnProperty.call(itemBaseData, item.name)
+    })
+}
+
 function saveGameData() {
-    localStorage.setItem("gameDataSave", JSON.stringify(gameData))
+    try {
+        localStorage.setItem(GAME_SAVE_KEY, JSON.stringify(gameData))
+    } catch (error) {
+        console.error("Progress Knight save failed", error)
+        setSaveStatus("Autosave failed. Please download a backup.")
+    }
 }
 
 function loadGameData() {
-    var gameDataSave = JSON.parse(localStorage.getItem("gameDataSave"))
+    var gameDataSave = null
+    try {
+        var rawSave = localStorage.getItem(GAME_SAVE_KEY)
+        if (rawSave) gameDataSave = JSON.parse(rawSave)
+    } catch (error) {
+        console.warn("Saved game could not be parsed; the original save has been preserved.", error)
+    }
 
-    if (gameDataSave !== null) {
+    if (isValidSaveData(gameDataSave)) {
         replaceSaveDict(gameData, gameDataSave)
         replaceSaveDict(gameData.requirements, gameDataSave.requirements)
         replaceSaveDict(gameData.taskData, gameDataSave.taskData)
         replaceSaveDict(gameData.itemData, gameDataSave.itemData)
-
         gameData = gameDataSave
+    } else if (gameDataSave !== null) {
+        console.warn("Saved game has invalid data. Keeping the original save untouched.")
+        setSaveStatus("Your old save could not be loaded. Make a backup before continuing.")
     }
 
     assignMethods()
@@ -1010,8 +1066,21 @@ function updateUI() {
     updateText()  
 }
 
+function ensureActiveTasksAreUnlocked() {
+    // Rebirth and imported saves must not continue training jobs or skills now locked.
+    var job = gameData.currentJob
+    var skill = gameData.currentSkill
+    if (!job || !gameData.requirements[job.name] || !gameData.requirements[job.name].isCompleted()) {
+        gameData.currentJob = gameData.taskData["Beggar"]
+    }
+    if (!skill || !gameData.requirements[skill.name] || !gameData.requirements[skill.name].isCompleted()) {
+        gameData.currentSkill = gameData.taskData["Concentration"]
+    }
+}
+
 function update() {
     increaseDays()
+    ensureActiveTasksAreUnlocked()
     autoPromote()
     autoLearn()
     doCurrentTask(gameData.currentJob)
@@ -1021,21 +1090,75 @@ function update() {
 }
 
 function resetGameData() {
-    localStorage.clear()
+    if (!window.confirm("Permanently reset Progress Knight? Export a backup first. This cannot be undone.")) return
+    localStorage.removeItem(GAME_SAVE_KEY)
     location.reload()
+}
+
+function restoreSaveData(data) {
+    if (!isValidSaveData(data)) {
+        setSaveStatus("Invalid backup: this is not a compatible Progress Knight save.")
+        return false
+    }
+    if (!window.confirm("Replace your current game with this backup?")) return false
+    try {
+        localStorage.setItem(GAME_SAVE_KEY, JSON.stringify(data))
+        location.reload()
+        return true
+    } catch (error) {
+        console.error("Save restore failed", error)
+        setSaveStatus("Restore failed. Check browser storage permissions.")
+        return false
+    }
 }
 
 function importGameData() {
     var importExportBox = document.getElementById("importExportBox")
-    var data = JSON.parse(window.atob(importExportBox.value))
-    gameData = data
-    saveGameData()
-    location.reload()
+    try {
+        var raw = window.atob(importExportBox.value.trim())
+        restoreSaveData(JSON.parse(raw))
+    } catch (error) {
+        setSaveStatus("Invalid save code. Paste a complete Progress Knight export.")
+    }
 }
 
 function exportGameData() {
     var importExportBox = document.getElementById("importExportBox")
-    importExportBox.value = window.btoa(JSON.stringify(gameData))
+    try {
+        importExportBox.value = window.btoa(JSON.stringify(gameData))
+        importExportBox.select()
+        setSaveStatus("Save code ready. Copy it somewhere safe.")
+    } catch (error) {
+        setSaveStatus("Could not export save code. Try downloading a backup file.")
+    }
+}
+
+function downloadSaveFile() {
+    var blob = new Blob([JSON.stringify(gameData, null, 2)], { type: "application/json" })
+    var url = URL.createObjectURL(blob)
+    var link = document.createElement("a")
+    link.href = url
+    link.download = "progress-knight-save-" + new Date().toISOString().slice(0, 10) + ".json"
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(function() { URL.revokeObjectURL(url) }, 1000)
+    setSaveStatus("Backup downloaded. Keep the file somewhere safe.")
+}
+
+function importSaveFile(input) {
+    var file = input.files && input.files[0]
+    if (!file) return
+    file.text().then(function(content) {
+        try {
+            restoreSaveData(JSON.parse(content))
+        } catch (error) {
+            setSaveStatus("Could not read this backup file.")
+        }
+    }).catch(function() {
+        setSaveStatus("Could not open the selected backup file.")
+    })
+    input.value = ""
 }
 
 //Init
@@ -1146,6 +1269,7 @@ for (key in gameData.requirements) {
 }
 
 loadGameData()
+restoreInterfacePreferences()
 
 setCustomEffects()
 addMultipliers()
