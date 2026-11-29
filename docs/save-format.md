@@ -12,9 +12,9 @@ The migration retains valid coins, character age in game days, evil, previous re
 
 ## Recovery
 
-Before migrating a version 0 save, its exact JSON is copied to `localStorage["pk-save-backup-v0"]`. Version 1, 2, 3 and 4 saves are copied to `localStorage["pk-save-backup-v1"]`, `localStorage["pk-save-backup-v2"]`, `localStorage["pk-save-backup-v3"]` and `localStorage["pk-save-backup-v4"]` respectively. Each recovery slot is write-once, so earlier backups remain intact. Players can download all five previous versions separately from **Settings > Save & backup**. Other export/import controls remain available.
+Before migrating a version 0 save, its exact JSON is copied to `localStorage["pk-save-backup-v0"]`. Version 1, 2, 3 and 4 saves are copied to `localStorage["pk-save-backup-v1"]`, `localStorage["pk-save-backup-v2"]`, `localStorage["pk-save-backup-v3"]` and `localStorage["pk-save-backup-v4"]` respectively. Each recovery slot is write-once, so earlier backups remain intact. **Settings > Save & backup** now shows only two primary actions: **Download backup** and **Restore backup**. Expand **Advanced options: save codes & older backups** for manual code export/import and the single recovery-version selector. The selector automatically lists only recovery versions that exist in this browser, newest first, and works for newly introduced versions without additional buttons. It only downloads recovery copies; it never deletes or overwrites them.
 
-If the browser cannot create that recovery copy, the original save stays untouched and autosaving is blocked. If a save is malformed, has damaged task/item records, or declares a future schema version, the original stays untouched and autosaving is blocked; the existing **Download backup file** button exports the raw unmodified string to a text file.
+If the browser cannot create that recovery copy, the original save stays untouched and autosaving is blocked. If a save is malformed, has damaged task/item records, or declares a future schema version, the original stays untouched and autosaving is blocked; the existing **Download backup** button exports the raw unmodified string to a text file.
 
 Reset still deletes only `gameDataSave`, not other site data. As usual, make backups before resetting or importing another save.
 

@@ -1709,7 +1709,7 @@ function loadGameData() {
             }
             gameData = migration.data
             if (migration.upgraded) {
-                setSaveStatus("Original save upgraded safely. A pre-upgrade backup is available below.")
+                setSaveStatus("Original save upgraded safely. Its recovery copy is in Advanced options.")
             }
         } catch (error) {
             saveWriteBlocked = true
@@ -1849,113 +1849,81 @@ function downloadSaveFile() {
     setSaveStatus(saveWriteBlocked ? "Original damaged save backed up as text." : "Backup downloaded. Keep the file somewhere safe.")
 }
 
-function downloadLegacyBackup() {
+// A single recovery picker replaces one Settings button per old save version.
+// It discovers only write-once snapshots that actually exist on this device.
+// Adding a new save version no longer requires adding another Settings button.
+function refreshRecoveryBackups() {
+    var picker = document.getElementById("recoveryBackupSelect")
+    var downloadButton = document.getElementById("downloadRecoveryBackup")
+    if (!picker || !downloadButton) return
+    picker.replaceChildren()
+    var keys = []
     try {
-        var original = localStorage.getItem(LEGACY_SAVE_BACKUP_KEY)
-        if (!original) {
-            setSaveStatus("No pre-upgrade save backup is stored on this device.")
+        for (var i = 0; i < localStorage.length; i++) {
+            var key = localStorage.key(i)
+            var match = /^pk-save-backup-v(\d+)$/.exec(key || "")
+            if (match && localStorage.getItem(key)) {
+                var version = Number(match[1])
+                if (Number.isSafeInteger(version)) keys.push({key:key,version:version})
+            }
+        }
+        keys.sort(function(a,b) { return b.version-a.version })
+        if (keys.length === 0) {
+            var empty = document.createElement("option")
+            empty.value = ""
+            empty.textContent = "No earlier recovery copies on this device"
+            picker.appendChild(empty)
+            picker.value = ""
+            downloadButton.disabled = true
             return
         }
-        var blob = new Blob([original], { type: "application/json" })
-        var url = URL.createObjectURL(blob)
-        var link = document.createElement("a")
-        link.href = url
-        link.download = "progress-knight-original-pre-upgrade-save.json"
-        document.body.appendChild(link)
-        link.click()
-        link.remove()
-        setTimeout(function() { URL.revokeObjectURL(url) }, 1000)
-        setSaveStatus("Original pre-upgrade save downloaded.")
+        for (const entry of keys) {
+            var option = document.createElement("option")
+            option.value = entry.key
+            option.textContent = "Original version " + entry.version + " save"
+            picker.appendChild(option)
+        }
+        picker.value = keys[0].key
+        downloadButton.disabled = false
     } catch (error) {
-        setSaveStatus("Cannot access the original backup. Browser storage may be unavailable.")
+        var fallback = document.createElement("option")
+        fallback.value = ""
+        fallback.textContent = "Recovery copies are unavailable"
+        picker.appendChild(fallback)
+        picker.value = ""
+        downloadButton.disabled = true
+        setSaveStatus("Could not access recovery copies in browser storage.")
     }
 }
 
-function downloadPreviousBackup() {
+function downloadSelectedRecoveryBackup() {
+    var picker = document.getElementById("recoveryBackupSelect")
+    if (!picker) return
+    var key = picker.value
+    var match = /^pk-save-backup-v(\d+)$/.exec(key || "")
+    if (!match) {
+        setSaveStatus("Choose an available recovery version first.")
+        return
+    }
     try {
-        var backup = localStorage.getItem(PREVIOUS_SAVE_BACKUP_KEY)
+        var backup = localStorage.getItem(key)
         if (!backup) {
-            setSaveStatus("No version 1 backup is stored on this device.")
+            setSaveStatus("This recovery copy is no longer available.")
+            refreshRecoveryBackups()
             return
         }
-        var blob = new Blob([backup], { type: "application/json" })
+        var blob = new Blob([backup], {type:"application/json"})
         var url = URL.createObjectURL(blob)
         var link = document.createElement("a")
         link.href = url
-        link.download = "progress-knight-original-v1-save.json"
+        link.download = "progress-knight-recovery-v" + Number(match[1]) + ".json"
         document.body.appendChild(link)
         link.click()
         link.remove()
         setTimeout(function() { URL.revokeObjectURL(url) }, 1000)
-        setSaveStatus("Your pre-upgrade version 1 save has been downloaded.")
+        setSaveStatus("Original version " + Number(match[1]) + " recovery copy downloaded.")
     } catch (error) {
-        setSaveStatus("Cannot access the version 1 backup. Browser storage may be unavailable.")
-    }
-}
-
-function downloadVersion2Backup() {
-    try {
-        var backup = localStorage.getItem(V2_SAVE_BACKUP_KEY)
-        if (!backup) {
-            setSaveStatus("No version 2 backup is stored on this device.")
-            return
-        }
-        var blob = new Blob([backup], { type: "application/json" })
-        var url = URL.createObjectURL(blob)
-        var link = document.createElement("a")
-        link.href = url
-        link.download = "progress-knight-original-v2-save.json"
-        document.body.appendChild(link)
-        link.click()
-        link.remove()
-        setTimeout(function() { URL.revokeObjectURL(url) }, 1000)
-        setSaveStatus("Your version 2 save has been downloaded.")
-    } catch (error) {
-        setSaveStatus("Cannot access the version 2 backup. Browser storage may be unavailable.")
-    }
-}
-
-function downloadVersion3Backup() {
-    try {
-        var original = localStorage.getItem(V3_SAVE_BACKUP_KEY)
-        if (!original) {
-            setSaveStatus("No version 3 backup is stored on this device.")
-            return
-        }
-        var blob = new Blob([original], { type: "application/json" })
-        var url = URL.createObjectURL(blob)
-        var link = document.createElement("a")
-        link.href = url
-        link.download = "progress-knight-original-v3-save.json"
-        document.body.appendChild(link)
-        link.click()
-        link.remove()
-        setTimeout(function() { URL.revokeObjectURL(url) }, 1000)
-        setSaveStatus("Original version 3 save downloaded.")
-    } catch (error) {
-        setSaveStatus("Could not access the version 3 recovery backup.")
-    }
-}
-
-function downloadVersion4Backup() {
-    try {
-        var original = localStorage.getItem(V4_SAVE_BACKUP_KEY)
-        if (!original) {
-            setSaveStatus("No version 4 recovery backup is stored on this device.")
-            return
-        }
-        var blob = new Blob([original], {type:"application/json"})
-        var url = URL.createObjectURL(blob)
-        var link = document.createElement("a")
-        link.href = url
-        link.download = "progress-knight-original-v4-save.json"
-        document.body.appendChild(link)
-        link.click()
-        link.remove()
-        setTimeout(function(){URL.revokeObjectURL(url)},1000)
-        setSaveStatus("Your original version 4 save downloaded.")
-    } catch(error) {
-        setSaveStatus("Could not access the version 4 recovery backup.")
+        setSaveStatus("Could not download the selected recovery copy.")
     }
 }
 
