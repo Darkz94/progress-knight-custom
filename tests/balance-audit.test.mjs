@@ -5,13 +5,9 @@ import vm from "node:vm";
 
 const main=fs.readFileSync("js/main.js","utf8");
 const html=fs.readFileSync("index.html","utf8");
-const guideCode=fs.readFileSync("js/career-guide.js","utf8");
 const economyCode=fs.readFileSync("js/estates-companions.js","utf8");
 const equipmentCode=fs.readFileSync("js/equipment.js","utf8");
 const worldCode=fs.readFileSync("js/world-activities.js","utf8");
-const ctx={};
-vm.runInNewContext(guideCode,ctx);
-const Guide=ctx.ProgressKnightCareerGuide;
 const econ={};
 vm.runInNewContext(economyCode,econ);
 const Economy=econ.ProgressKnightEconomy;
@@ -78,64 +74,66 @@ function liveGame(levels={}) {
     return {taskData,requirements:req,currentJob:taskData.Beggar};
 }
 
-test("All 32 careers and 17 skills have valid requirement definitions and skill category entries",()=>{
-    assert.equal(jobs().length,32);
-    assert.equal(skills().length,17);
-    const groups=categories("skillCategories");
-    const allSkills=Object.values(groups).flat();
-    assert.equal(new Set(allSkills).size,17);
-    assert.deepEqual(new Set(allSkills),new Set(skills()));
-    const game=liveGame();
-    const summary=plain(Guide.audit(game.taskData,groups,game.requirements));
-    assert.deepEqual(summary.missingReferences,[]);
-    assert.deepEqual(summary.missingSkills,[]);
-    assert.deepEqual(summary.unknownSkills,[]);
-    assert.deepEqual(summary.missingRules,[]);
-    assert.deepEqual(summary.cyclePaths,[]);
-});
-
-test("Every career skill requirement is present and unlockable in the actual skill list",()=>{
-    const game=liveGame();
-    const allSkills=skills();
-    const referenced=new Set();
-    for(const career of jobs()){
-        for(const entry of Guide.entries(game,career,allSkills)){
-            assert.equal(entry.exists,true,career+" requires unknown "+entry.name);
-            if(entry.isSkill)referenced.add(entry.name);
+function dependencyAudit() {
+    const req=requirements();
+    const tasks=new Set([...jobs(),...skills()]);
+    const listed=Object.values(categories("skillCategories")).flat();
+    const missingRules=[...tasks].filter(n=>!req[n]);
+    const unknownSkills=listed.filter(n=>!tasks.has(n));
+    const missingReferences=[];
+    for(const [name,rule] of Object.entries(req)) {
+        for(const dep of rule.requirements||[]){
+            if(!tasks.has(dep.task))missingReferences.push({requiredBy:name,missing:dep.task});
         }
     }
-    assert.deepEqual([...referenced].sort(),
-        ["Bargaining","Battle tactics","Concentration","Mana control",
-            "Meditation","Productivity","Strength"].sort());
+    const cycles=[];
+    function walk(name,path) {
+        if(path.includes(name)) {cycles.push([...path,name]);return;}
+        if(path.length>50)return;
+        for(const dep of req[name]?.requirements||[])
+            if(tasks.has(dep.task))walk(dep.task,[...path,name]);
+    }
+    for(const name of tasks)walk(name,[]);
+    return {missingRules,unknownSkills,missingReferences,cycles,listed};
+}
+test("Every one of 32 careers and 17 skills has a real, noncircular requirement",()=>{
+    assert.equal(jobs().length,32);
+    assert.equal(skills().length,17);
+    const result=dependencyAudit();
+    assert.equal(new Set(result.listed).size,17);
+    assert.deepEqual(new Set(result.listed),new Set(skills()));
+    assert.deepEqual(result.missingRules,[]);
+    assert.deepEqual(result.unknownSkills,[]);
+    assert.deepEqual(result.missingReferences,[]);
+    assert.deepEqual(result.cycles,[]);
 });
-
-test("Career guide reads real progress and does not replace the game's requirements",()=>{
-    const g=liveGame({"Strength":80,"Knight":10,"Mana control":100});
-    const check=plain(Guide.entries(g,"Royal Guard",skills()));
-    assert.equal(check.length,2);
-    const knight=check.find(x=>x.name==="Knight"),strength=check.find(x=>x.name==="Strength");
-    assert.equal(knight.current,10);
-    assert.equal(knight.required,15);
-    assert.equal(strength.current,80);
-    assert.equal(strength.required,120);
-    assert.equal(strength.isSkill,true);
-    assert.equal(strength.ready,false);
-    assert.equal(strength.unlocked,true);
+test("The seven skills required by careers remain defined in the original skill list",()=>{
+    const skillsList=new Set(skills());
+    const careers=new Set(jobs());
+    const used=new Set();
+    const req=requirements();
+    for(const name of careers){
+        for(const dep of req[name].requirements){
+            assert.ok(skillsList.has(dep.task)||careers.has(dep.task),name+" -> "+dep.task);
+            if(skillsList.has(dep.task))used.add(dep.task);
+        }
+    }
+    assert.deepEqual([...used].sort(),["Bargaining","Battle tactics","Concentration",
+        "Mana control","Meditation","Productivity","Strength"].sort());
 });
-
-test("The Skills tab reveals why locked Mana control is needed for magical careers",()=>{
-    const g=liveGame({"Concentration":200,"Meditation":85,"Productivity":25});
-    const entries=plain(Guide.entries(g,"Alchemist",skills()));
-    const mana=entries.find(x=>x.name==="Mana control");
-    assert.ok(mana);
-    assert.equal(mana.unlocked,false);
-    assert.equal(mana.required,200);
-    assert.deepEqual(mana.unlockRequirements,[
-        {name:"Concentration",required:200,current:200},
-        {name:"Meditation",required:200,current:85}
+test("Career levels and skill prerequisites continue to be enforced",()=>{
+    const req=requirements();
+    const royal=req["Royal Guard"].requirements;
+    assert.deepEqual(royal,[
+        {task:"Knight",requirement:15},
+        {task:"Strength",requirement:120}
+    ]);
+    const mana=req["Mana control"].requirements;
+    assert.deepEqual(mana,[
+        {task:"Concentration",requirement:200},
+        {task:"Meditation",requirement:200}
     ]);
 });
-
 test("All equipment unlocks refer to actual jobs or skills",()=>{
     const keys=new Set([...jobs(),...skills()]);
     for(const item of Equipment.CATALOG){
@@ -203,18 +201,14 @@ test("Current-life investments and companion XP do not advance in the background
     assert.doesNotMatch(economyCode,/Date\.now\s*\(|setInterval\s*\(|offlineEarnings/);
 });
 
-test("The guide is discoverable inside Skills and never restores the retired Study Planner",()=>{
-    assert.match(html,/id="careerGuideHeading"/);
-    assert.match(html,/id="careerGuideSelect"/);
-    assert.match(html,/id="careerGuideRequirements"/);
-    assert.match(html,/id="careerGuideStatus"/);
-    assert.ok(html.indexOf('id="careerGuideSelect"')<html.indexOf('id="skillTable"'));
-    assert.match(html,/src="js\/career-guide\.js"/);
-    assert.ok(html.indexOf('src="js/career-guide.js"')<
-        html.indexOf('src="js/main.js"'));
+test("The Skills tab contains only the original skill table and no added guide",()=>{
+    assert.match(html,/<div class="tab" id="skills">\s*<table id="skillTable"/);
+    assert.doesNotMatch(html,/careerGuide|Career skill requirements|career-guide/);
+    assert.doesNotMatch(html,/src="js\/career-guide\.js"/);
+    assert.doesNotMatch(main,/ProgressKnightCareerGuide/);
+    assert.match(main,/function setSkillWithLowestMaxXp\(/);
+    assert.match(main,/function autoLearn\(/);
     assert.doesNotMatch(html,/studyPlannerTab|Study Planner/);
-    assert.match(main,/ProgressKnightCareerGuide\.mount\(\)/);
-    assert.match(main,/ProgressKnightCareerGuide\.render\(\)/);
 });
 
 test("No save version, original currency, base job salary or skill XP formula changed",()=>{
@@ -224,83 +218,6 @@ test("No save version, original currency, base job salary or skill XP formula ch
     assert.match(main,/function formatCurrency\(amount\)/);
     assert.match(main,/const baseGameSpeed = 4/);
     assert.match(main,/const baseLifespan = 365 \* 70/);
-    assert.doesNotMatch(guideCode.replace(/\/\/[^\n]*/g,"").replace(/\/\*[\s\S]*?\*\//g,""),/Date\.now\s*\(|setInterval\s*\(|offline/);
 });
 
 
-class TinyElement {
-    constructor(tag) {this.tag=tag;this.children=[];this.textContent="";this.value="";
-        this.handlers={};this.type="";this.className="";}
-    appendChild(x){this.children.push(x);return x}
-    prepend(x){this.children.unshift(x);return x}
-    replaceChildren(){this.children=[]}
-    addEventListener(name,fn){this.handlers[name]=fn}
-    click(){if(this.handlers.click)this.handlers.click()}
-}
-
-function guideHarness(levels={}){
-    const game=liveGame(levels);
-    const elements=new Map([
-        ["careerGuideSelect",new TinyElement("select")],
-        ["careerGuideRequirements",new TinyElement("div")],
-        ["careerGuideStatus",new TinyElement("p")]
-    ]);
-    const storage=new Map();
-    let saved=0;
-    const scope={
-        gameData:game,
-        document:{
-            createElement:tag=>new TinyElement(tag),
-            getElementById:id=>elements.get(id)||null
-        },
-        skillCategories:categories("skillCategories"),
-        jobCategories:categories("jobCategories"),
-        autoLearnElement:{checked:true},
-        localStorage:{setItem:(key,value)=>storage.set(key,value)},
-        saveGameData:()=>saved++,
-    };
-    vm.runInNewContext(guideCode,scope);
-    return {scope,game,elements,storage,saved:()=>saved,guide:scope.ProgressKnightCareerGuide};
-}
-
-test("Career selector renders all careers from the live categories",()=>{
-    const h=guideHarness();
-    h.guide.mount();
-    const select=h.elements.get("careerGuideSelect");
-    assert.equal(select.children.length,6,"All six career branches must be shown");
-    assert.equal(select.children.flatMap(g=>g.children).length,32);
-    assert.equal(select.value,"Miner","First skill-gated career should be suggested");
-    const details=h.elements.get("careerGuideRequirements");
-    assert.ok(details.children.length>=2);
-    assert.match(details.children[0].textContent,/Miner requirements/);
-});
-
-test("Clicking Train selects an unlocked skill, disables Auto-learn and saves safely",()=>{
-    const h=guideHarness({"Strength":30});
-    h.guide.mount();
-    const result=h.guide.train("Strength");
-    assert.equal(result,true);
-    assert.equal(h.game.currentSkill.name,"Strength");
-    assert.equal(h.scope.autoLearnElement.checked,false);
-    assert.equal(h.storage.get("pk-auto-learn"),"false");
-    assert.equal(h.saved(),1);
-    assert.match(h.elements.get("careerGuideStatus").textContent,/Auto-learn switched off/);
-    assert.equal(h.game.coins,undefined,"The guide must not touch the balance");
-});
-
-test("Locked skill cannot be selected and gives a clear unlock hint",()=>{
-    const h=guideHarness({"Concentration":100,"Meditation":30});
-    h.guide.mount();
-    const result=h.guide.train("Mana control");
-    assert.equal(result,false);
-    assert.equal(h.saved(),0);
-    assert.equal(h.scope.autoLearnElement.checked,true);
-    assert.match(h.elements.get("careerGuideStatus").textContent,/locked/);
-});
-
-test("Guide remains an informational checklist, not a second automation planner",()=>{
-    assert.doesNotMatch(guideCode,/setInterval\s*\(|maxLevel|Date\.now\s*\(|studyPlanner|saveVersion:/);
-    assert.match(guideCode,/gameData\.currentSkill=task/);
-    assert.match(guideCode,/autoLearnElement\.checked=false/);
-    assert.match(guideCode,/rule\.isCompleted\(\)/);
-});
