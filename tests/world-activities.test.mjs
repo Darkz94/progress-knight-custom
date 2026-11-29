@@ -290,7 +290,8 @@ test("contract and event state survive reload and invalid records are discarded"
 test("rebirth clears unfinished contracts and pending encounters, preserving lifetime totals", () => {
     const g=game(1000);
     World.accept(g,"beggars-round");
-    tick(g,90,"Beggar",0);
+    const goal=World.contractTerms(g,World.CONTRACTS.find(x=>x.id==="beggars-round"),g.contracts.active[0]).goal;
+    tick(g,goal,"Beggar",0);
     World.claim(g,"beggars-round");
     g.lifeEvents.pending={id:"wandering-trader"};
     World.chooseEvent(g,"work");
