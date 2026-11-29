@@ -121,6 +121,8 @@
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'studyPlannerTab')">Study Planner</div>
                 <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Shop</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'equipmentTab')">Equipment</div>
+                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'businessesTab')">Businesses</div>
+                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'companionsTab')">Companions</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'contractsTab')">Contracts</div>
                 <div class="w3-button w3-bar-item tabButton" id="lifeEventsTabButton" onClick="setTab(this, 'lifeEventsTab')">Life Events</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'automationTab')">Automation</div>
@@ -260,6 +262,28 @@
                     <div id="equipmentCatalog" class="equipment-catalog"></div>
                 </div>
 
+                <div class="tab" id="businessesTab">
+                    <section class="feature-intro">
+                        <h2>Properties & Businesses</h2>
+                        <p>Invest in farms, mines, workshops, taverns and trading companies. Pay upfront, expand your operations and manage ongoing maintenance.</p>
+                        <p class="feature-help">These investments are separate from the original housing Shop. You can pause an operation to stop both its income and upkeep. Businesses run only during active play, reset on rebirth and do not earn anything while closed.</p>
+                        <p id="businessSummary" class="world-summary"></p>
+                        <p id="businessStatus" class="feature-status" role="status" aria-live="polite"></p>
+                    </section>
+                    <div id="businessCatalog" class="investment-grid"></div>
+                </div>
+
+                <div class="tab" id="companionsTab">
+                    <section class="feature-intro">
+                        <h2>Hire Companions</h2>
+                        <p>Recruit and train a Squire, Scholar, Mercenary, Apprentice Mage, Master Artisan or Royal Advisor. Each provides modest experience bonuses while working.</p>
+                        <p class="feature-help">Companions earn experience only while active, require daily wages, and can be placed on leave to stop both wages and bonuses. Paid training costs increase with rank. Recruitment and training reset on rebirth; lifetime recruitment statistics remain.</p>
+                        <p id="companionSummary" class="world-summary"></p>
+                        <p id="companionStatus" class="feature-status" role="status" aria-live="polite"></p>
+                    </section>
+                    <div id="companionCatalog" class="investment-grid"></div>
+                </div>
+
                 <div class="tab" id="contractsTab">
                     <section class="feature-intro">
                         <h2>Quests & Contracts</h2>
@@ -379,6 +403,7 @@
                                 <button class="w3-button button" onClick="downloadPreviousBackup()">Download previous v1 backup</button>
                                 <button class="w3-button button" onClick="downloadVersion2Backup()">Download previous v2 backup</button>
                                 <button class="w3-button button" onClick="downloadVersion3Backup()">Download previous v3 backup</button>
+                                <button class="w3-button button" onClick="downloadVersion4Backup()">Download previous v4 backup</button>
                                 <label class="backup-file-label">Restore backup file
                                     <input type="file" accept=".json,application/json" onchange="importSaveFile(this)" aria-label="Restore Progress Knight save from JSON file">
                                 </label>
@@ -413,6 +438,8 @@
 <script type="text/javascript" src="js/progression-features.js"></script>
 <script type="text/javascript" src="js/equipment.js"></script>
 <script type="text/javascript" src="js/world-activities.js"></script>
+<script type="text/javascript" src="js/estates-companions.js"></script>
+<script type="text/javascript" src="js/economy-ui.js"></script>
 <script type="text/javascript" src="js/main.js"></script>
 
 </html>
