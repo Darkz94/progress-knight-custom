@@ -342,7 +342,7 @@ test("version-4 saves round-trip active contract progress, completed IDs and pen
     assert.equal(World.progress(restored,restored.contracts.active[0]),3);
     assert.equal(restored.contracts.completed[0],"first-savings");
     assert.equal(restored.lifeEvents.pending.id,"village-festival");
-    assert.deepEqual(restored.contracts,old.contracts);
+    assert.deepEqual(plain(restored.contracts),old.contracts);
 });
 
 test("no offline timestamps, catch-up coins, XP or aging were introduced", () => {
