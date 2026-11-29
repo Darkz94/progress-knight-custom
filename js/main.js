@@ -1,5 +1,5 @@
 var gameData = {
-    saveVersion: 2,
+    saveVersion: 3,
     taskData: {},
     itemData: {},
 
@@ -22,6 +22,7 @@ var gameData = {
     },
     studyPlanner: { enabled: false, entries: {} },
     achievements: { completed: {} },
+    equipment: { owned: {}, equipped: { weapon: null, armour: null, tool: null, accessory: null } },
 }
 
 var tempData = {}
@@ -63,6 +64,22 @@ const jobBaseData = {
     "Wizard": {name: "Wizard", maxXp: 100000000, income: 50000},
     "Master wizard": {name: "Master wizard", maxXp: 10000000000, income: 250000},
     "Chairman": {name: "Chairman", maxXp: 1000000000000, income: 1000000},
+
+    // Alternative progression branches. Original jobs and career paths are unchanged.
+    "Carpenter": {name: "Carpenter", maxXp: 2200, income: 125},
+    "Master Craftsman": {name: "Master Craftsman", maxXp: 19000, income: 750},
+    "Alchemist": {name: "Alchemist", maxXp: 250000, income: 12000},
+    "Guild Merchant": {name: "Guild Merchant", maxXp: 4500000, income: 150000},
+
+    "Royal Guard": {name: "Royal Guard", maxXp: 800000, income: 1200},
+    "Commander": {name: "Commander", maxXp: 8000000, income: 9000},
+    "Champion": {name: "Champion", maxXp: 70000000, income: 70000},
+    "Dragon Hunter": {name: "Dragon Hunter", maxXp: 600000000, income: 450000},
+
+    "Enchanter": {name: "Enchanter", maxXp: 2000000, income: 4500},
+    "Sorcerer": {name: "Sorcerer", maxXp: 22000000, income: 55000},
+    "Archmage": {name: "Archmage", maxXp: 180000000, income: 275000},
+    "Grand Magister": {name: "Grand Magister", maxXp: 1200000000, income: 1500000},
 }
 
 const skillBaseData = {
@@ -112,7 +129,10 @@ const itemBaseData = {
 const jobCategories = {
     "Common work": ["Beggar", "Farmer", "Fisherman", "Miner", "Blacksmith", "Merchant"],
     "Military" : ["Squire", "Footman", "Veteran footman", "Knight", "Veteran knight", "Elite knight", "Holy knight", "Legendary knight"],
-    "The Arcane Association" : ["Student", "Apprentice mage", "Mage", "Wizard", "Master wizard", "Chairman"]
+    "The Arcane Association" : ["Student", "Apprentice mage", "Mage", "Wizard", "Master wizard", "Chairman"],
+    "Guild Professions": ["Carpenter", "Master Craftsman", "Alchemist", "Guild Merchant"],
+    "Royal Vanguard": ["Royal Guard", "Commander", "Champion", "Dragon Hunter"],
+    "High Arcana": ["Enchanter", "Sorcerer", "Archmage", "Grand Magister"],
 }
 
 const skillCategories = {
@@ -137,6 +157,9 @@ const headerRowColors = {
     "Dark magic": "#73000f",
     "Properties": "#219ebc",
     "Misc": "#b56576",
+    "Guild Professions": "#996735",
+    "Royal Vanguard": "#466c9d",
+    "High Arcana": "#5e45a5",
 }
 
 const tooltips = {
@@ -162,6 +185,19 @@ const tooltips = {
     "Wizard": "Utilise advanced spells to ravage and destroy entire legions of enemy soldiers. Only a small percentage of mages deserve to attain this role and are rewarded with an insanely high pay.",
     "Master wizard": "Blessed with unparalleled talent, perform unbelievable feats with magic at will. It is said that a master wizard has enough destructive power to wipe an empire off the map.",
     "Chairman": "Spend your days administrating The Arcane Association and investigate the concepts of true immortality. The chairman receives ludicrous amounts of pay daily.",
+
+    "Carpenter": "Build fine wooden structures and discover the profits of masterful craftsmanship.",
+    "Master Craftsman": "Oversee skilled artisans and construct masterpieces for wealthy patrons.",
+    "Alchemist": "Turn rare materials and magical knowledge into profitable creations.",
+    "Guild Merchant": "Lead an elite trading guild and manage its most valuable contracts.",
+    "Royal Guard": "Serve the crown after proving yourself on the battlefield.",
+    "Commander": "Direct soldiers and organize campaigns against formidable enemies.",
+    "Champion": "Represent the kingdom as an elite warrior renowned for tactical prowess.",
+    "Dragon Hunter": "Take on legendary monsters and receive royal rewards.",
+    "Enchanter": "Imbue artifacts with magic and earn the patronage of powerful nobles.",
+    "Sorcerer": "Master advanced mana techniques and earn substantial arcane income.",
+    "Archmage": "Guide lesser mages and command powerful spellcraft.",
+    "Grand Magister": "Lead the highest circle of the magical order.",
 
     "Concentration": "Improve your learning speed through practising intense concentration activities.",
     "Productivity": "Learn to procrastinate less at work and receive more job experience per day.",
@@ -232,6 +268,23 @@ function addMultipliers() {
         task.xpMultipliers.push(getHappiness)
         task.xpMultipliers.push(getBindedTaskEffect("Dark influence"))
         task.xpMultipliers.push(getBindedTaskEffect("Demon training"))
+        if (task instanceof Job) {
+            // Equipment is additive to the original multiplier chain and only
+            // contributes when bought and equipped during the current life.
+            task.xpMultipliers.push(function() {
+                return ProgressKnightEquipment.multiplier(gameData, "jobXp")
+            })
+            if (jobCategories["Guild Professions"].includes(task.name) ||
+                jobCategories["Common work"].includes(task.name)) {
+                task.xpMultipliers.push(function() {
+                    return ProgressKnightEquipment.multiplier(gameData, "commonXp")
+                })
+            }
+        } else if (task instanceof Skill) {
+            task.xpMultipliers.push(function() {
+                return ProgressKnightEquipment.multiplier(gameData, "skillXp")
+            })
+        }
 
         if (task instanceof Job) {
             task.incomeMultipliers.push(task.getLevelMultiplier.bind(task))
@@ -245,7 +298,11 @@ function addMultipliers() {
             task.xpMultipliers.push(getBindedItemEffect("Library"))
         }
 
-        if (jobCategories["Military"].includes(task.name)) {
+        if (jobCategories["Military"].includes(task.name) ||
+            jobCategories["Royal Vanguard"].includes(task.name)) {
+            task.xpMultipliers.push(function() {
+                return ProgressKnightEquipment.multiplier(gameData, "militaryXp")
+            })
             task.incomeMultipliers.push(getBindedTaskEffect("Strength"))
             task.xpMultipliers.push(getBindedTaskEffect("Battle tactics"))
             task.xpMultipliers.push(getBindedItemEffect("Steel longsword"))
@@ -254,7 +311,8 @@ function addMultipliers() {
             task.xpMultipliers.push(getBindedItemEffect("Dumbbells"))
         } else if (skillCategories["Magic"].includes(task.name)) {
             task.xpMultipliers.push(getBindedItemEffect("Sapphire charm"))
-        } else if (jobCategories["The Arcane Association"].includes(task.name)) {
+        } else if (jobCategories["The Arcane Association"].includes(task.name) ||
+            jobCategories["High Arcana"].includes(task.name)) {
             task.xpMultipliers.push(getBindedTaskEffect("Mana control"))
         } else if (skillCategories["Dark magic"].includes(task.name)) {
             task.xpMultipliers.push(getEvil)
@@ -1658,6 +1716,24 @@ gameData.requirements = {
     "Wizard": new TaskRequirement([getTaskElement("Wizard")], [{task: "Mana control", requirement: 1000}, {task: "Mage", requirement: 10}]),
     "Master wizard": new TaskRequirement([getTaskElement("Master wizard")], [{task: "Mana control", requirement: 1500}, {task: "Wizard", requirement: 10}]),
     "Chairman": new TaskRequirement([getTaskElement("Chairman")], [{task: "Mana control", requirement: 2000}, {task: "Master wizard", requirement: 10}]),
+
+    //Guild Professions — optional branch, original Common work is unchanged.
+    "Carpenter": new TaskRequirement([getTaskElement("Carpenter")], [{task: "Miner", requirement: 10}, {task: "Strength", requirement: 30}]),
+    "Master Craftsman": new TaskRequirement([getTaskElement("Master Craftsman")], [{task: "Carpenter", requirement: 25}, {task: "Productivity", requirement: 50}]),
+    "Alchemist": new TaskRequirement([getTaskElement("Alchemist")], [{task: "Master Craftsman", requirement: 30}, {task: "Mana control", requirement: 200}]),
+    "Guild Merchant": new TaskRequirement([getTaskElement("Guild Merchant")], [{task: "Alchemist", requirement: 40}, {task: "Bargaining", requirement: 150}]),
+
+    //Royal Vanguard — high-risk military professions after the original Knight path.
+    "Royal Guard": new TaskRequirement([getTaskElement("Royal Guard")], [{task: "Knight", requirement: 15}, {task: "Strength", requirement: 120}]),
+    "Commander": new TaskRequirement([getTaskElement("Commander")], [{task: "Royal Guard", requirement: 25}, {task: "Battle tactics", requirement: 200}]),
+    "Champion": new TaskRequirement([getTaskElement("Champion")], [{task: "Commander", requirement: 30}, {task: "Strength", requirement: 500}]),
+    "Dragon Hunter": new TaskRequirement([getTaskElement("Dragon Hunter")], [{task: "Champion", requirement: 40}, {task: "Battle tactics", requirement: 650}]),
+
+    //High Arcana — alternate advanced magical professions.
+    "Enchanter": new TaskRequirement([getTaskElement("Enchanter")], [{task: "Apprentice mage", requirement: 20}, {task: "Mana control", requirement: 550}]),
+    "Sorcerer": new TaskRequirement([getTaskElement("Sorcerer")], [{task: "Enchanter", requirement: 25}, {task: "Mana control", requirement: 1000}]),
+    "Archmage": new TaskRequirement([getTaskElement("Archmage")], [{task: "Sorcerer", requirement: 35}, {task: "Mana control", requirement: 1400}]),
+    "Grand Magister": new TaskRequirement([getTaskElement("Grand Magister")], [{task: "Archmage", requirement: 50}, {task: "Mana control", requirement: 1900}]),
 
     //Fundamentals
     "Concentration": new TaskRequirement([getTaskElement("Concentration")], []),
