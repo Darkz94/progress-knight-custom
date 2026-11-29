@@ -28,6 +28,8 @@ jobs:
           node --check js/classes.js
           node --check js/main.js
           node --check js/save-migrations.js
+          node --check js/progression-features.js
+          node --check tests/features.test.mjs
           node --check tests/regression.test.mjs
           node --check tests/save-migration.test.mjs
       - name: Run UI and save regression checks
