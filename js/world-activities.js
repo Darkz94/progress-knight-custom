@@ -140,6 +140,37 @@
          ],unlock:{job:"Merchant",level:5}}
     ]);
     const EVENT_BY_ID = Object.freeze(Object.fromEntries(EVENTS.map(function(x){return [x.id,x]})));
+    const MAX_EVENT_AMOUNT = 1000000000000;
+    function eventOptionTerms(game, definition, option) {
+        if (!definition || !option) return null;
+        const pending = game && game.lifeEvents && game.lifeEvents.pending;
+        // Events that were already waiting before this update keep their
+        // original prices and rewards. New encounters snapshot daily income.
+        const scaled = pending && pending.id===definition.id &&
+            Number.isFinite(pending.incomePerDay) && pending.incomePerDay>=0;
+        const income = scaled ? Math.min(MAX_EVENT_AMOUNT,pending.incomePerDay) : 0;
+        const baseline = option.coins;
+        let amount = baseline;
+        if (income > 0 && baseline !== 0) {
+            const magnitude=Math.abs(baseline);
+            // 20–30 days of displayed gross income for paying a favour;
+            // more for temporary XP tuition, keeping later events worthwhile.
+            const days = baseline > 0 ?
+                12+Math.min(18,Math.log10(1+magnitude)*5) :
+                18+Math.min(28,Math.log10(1+magnitude)*7);
+            const scaledAmount=Math.min(MAX_EVENT_AMOUNT,Math.round(income*days));
+            amount=Math.sign(baseline)*Math.max(magnitude,scaledAmount);
+        }
+        return {coins:amount,boost:option.boost||null,scaled:!!scaled};
+    }
+    function eventChoiceLabel(game, definition, option) {
+        const terms=eventOptionTerms(game,definition,option);
+        if (!terms || terms.coins===0) return option.label;
+        // The original author-written sentence still contains the original
+        // numeric amount. Replace only that one amount, never the XP bonus.
+        return option.label.replace(/[\\d,]+ coins\\b/i,
+            Math.abs(terms.coins).toLocaleString("en-US")+" coins");
+    }
     function isRecord(x) {return x !== null && typeof x === "object" && !Array.isArray(x);}
     function positive(x) {return Number.isFinite(x) && x >= 0;}
     function safeInt(x) {return Number.isInteger(x) && x >= 0 && x <= 1000000000;}
@@ -187,7 +218,12 @@
     }
     function normalizeEvents(raw,day) {
         const src=isRecord(raw)?raw:{}, state=blankEvents(day);
-        if(isRecord(src.pending) && EVENT_BY_ID[src.pending.id]) state.pending={id:src.pending.id};
+        if(isRecord(src.pending) && EVENT_BY_ID[src.pending.id]) {
+            state.pending={id:src.pending.id};
+            if(Number.isFinite(src.pending.incomePerDay) && src.pending.incomePerDay>=0 &&
+                src.pending.incomePerDay<=MAX_EVENT_AMOUNT)
+                state.pending.incomePerDay=src.pending.incomePerDay;
+        }
         if(positive(src.nextAtDay)) state.nextAtDay=src.nextAtDay;
         if(typeof src.lastEventId==="string" && EVENT_BY_ID[src.lastEventId]) state.lastEventId=src.lastEventId;
         state.lifetimeResolved=safeInt(src.lifetimeResolved)?src.lifetimeResolved:0;
@@ -227,7 +263,7 @@
         const task=game.taskData && game.taskData[c.skill];
         return Math.min(goal,Math.max(0,(task && task.level||0)-entry.startLevel));
     }
-    function recordTick(game,daysAdvanced,jobName,jobEarnings,rng) {
+    function recordTick(game,daysAdvanced,jobName,jobEarnings,rng,currentDailyIncome) {
         // The caller invokes this only from the existing active game update loop.
         if(!positive(daysAdvanced)||daysAdvanced===0||game.paused)return null;
         for(const entry of game.contracts.active) {
@@ -249,7 +285,13 @@
         const sample=typeof rng==="function"?rng():Math.random();
         const value=Number.isFinite(sample)?Math.max(0,Math.min(.9999999,sample)):0;
         const chosen=candidates[Math.floor(candidates.length*value)];
-        state.pending={id:chosen.id};
+        state.pending={
+            id:chosen.id,
+            // Snapshot the actual displayed Income/day at event generation;
+            // a later promotion cannot unexpectedly reprice a waiting choice.
+            incomePerDay:Number.isFinite(currentDailyIncome) && currentDailyIncome>=0 ?
+                Math.min(MAX_EVENT_AMOUNT,currentDailyIncome) : 0,
+        };
         state.nextAtDay=game.days+EVENT_GAP_DAYS;
         return chosen;
     }
@@ -284,10 +326,12 @@
         if(!definition)return {ok:false,message:"No active event."};
         const choice=definition.options.find(function(x){return x.id===optionId;});
         if(!choice)return {ok:false,message:"Unknown event choice."};
-        if(!positive(game.coins) || game.coins+choice.coins<0 ||
-            game.coins+choice.coins>MAX_SAFE_COINS)
-            return {ok:false,message:choice.coins<0?"Insufficient funds for that choice.":"Cannot safely change coin balance."};
-        game.coins+=choice.coins;
+        const terms=eventOptionTerms(game,definition,choice);
+        const displayLabel=eventChoiceLabel(game,definition,choice);
+        if(!terms || !positive(game.coins) || game.coins+terms.coins<0 ||
+            game.coins+terms.coins>MAX_SAFE_COINS)
+            return {ok:false,message:terms && terms.coins<0?"Insufficient funds for that choice.":"Cannot safely change coin balance."};
+        game.coins+=terms.coins;
         if(choice.boost) {
             game.lifeEvents.boost={
                 type:choice.boost.type,bonus:choice.boost.bonus,
@@ -298,7 +342,7 @@
         game.lifeEvents.lastEventId=definition.id;
         game.lifeEvents.nextAtDay=game.days+EVENT_GAP_DAYS;
         game.lifeEvents.lifetimeResolved=Math.min(1000000000,game.lifeEvents.lifetimeResolved+1);
-        return {ok:true,message:definition.title+": "+choice.label+"."};
+        return {ok:true,message:definition.title+": "+displayLabel+"."};
     }
     function multiplier(game,type) {
         const boost=game && game.lifeEvents && game.lifeEvents.boost;
@@ -322,6 +366,7 @@
         contractTerms:contractTerms,relevantSkill:relevantSkill,
         normalizeEvents:normalizeEvents,prepare:prepare,contractUnlocked:contractUnlocked,
         accept:accept,progress:progress,recordTick:recordTick,claim:claim,abandon:abandon,
-        eventDefinition:eventDefinition,chooseEvent:chooseEvent,multiplier:multiplier,resetLife:resetLife,
+        eventDefinition:eventDefinition,eventOptionTerms:eventOptionTerms,
+        eventChoiceLabel:eventChoiceLabel,chooseEvent:chooseEvent,multiplier:multiplier,resetLife:resetLife,
     });
 })(typeof window!=="undefined"?window:globalThis);
