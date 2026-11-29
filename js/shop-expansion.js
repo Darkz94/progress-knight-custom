@@ -197,7 +197,7 @@ function expenses(game){
  for(const d of SPECIALS)if(specialActive(game,d.id))daily+=d.upkeep;
  return daily;
 }
-function businessMaintenanceMultiplier(game){return facilityActive(game,"guild-ledger")?.95:1;}
+function businessMaintenanceMultiplier(game){return facilityActive(game,"guild-ledger")?0.95:1;}
 function talentRank(game,id){return game?.rebirthTalents?.ranks?.[id]||0;}
 function expenseMultiplier(game){return 1-.02*talentRank(game,"thrift");}
 function xpMultiplier(game,name,isJob,jobGroups,skillGroups){
@@ -241,7 +241,13 @@ function normalRebirth(game){
  s.points+=credited(count)-credited(s.awardedNormal);
  s.awardedNormal=count;
 }
-function resetLife(game){
+function suspendOnBankruptcy(game){
+  const s=game?.shopExpansion;if(!s)return;
+  for(const facility of Object.values(s.facilities))facility.active=false;
+  for(const special of Object.values(s.specials))special.active=false;
+  s.residence=null;
+ }
+ function resetLife(game){
  game.shopExpansion=blankShop();
  // Talents earned in past lives are permanent. Start-cash is intentionally
  // small and uses the same copper units as every other price.
@@ -254,6 +260,6 @@ root.ProgressKnightLegacyShop=Object.freeze({
  buySpecial,toggleSpecial,chooseArchiveSkill,chooseOldResidence,activeResidence,
  facilityActive,specialActive,expenses,businessMaintenanceMultiplier,
  expenseMultiplier,xpMultiplier,evilMultiplier,talentRank,buyTalent,
- normalRebirth,resetLife
+ normalRebirth,suspendOnBankruptcy,resetLife
 });
 })(typeof window!=="undefined"?window:globalThis);
