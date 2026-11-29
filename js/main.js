@@ -827,7 +827,7 @@ function setSkillWithLowestMaxXp() {
     // Original Auto-learn: pick the lowest-level unlocked, non-skipped skill.
     // Saved planner preferences from previous versions are ignored.
     var xpDict = {}
-    for (const skillName of Object.keys(skillBaseData)) {
+    for (const skillName of Object.keys(gameData.taskData)) {
         var skill = gameData.taskData[skillName]
         var requirement = gameData.requirements[skillName]
         if (skill instanceof Skill && requirement && requirement.isCompleted() &&
