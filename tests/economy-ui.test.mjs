@@ -97,7 +97,7 @@ test("Business purchase and upgrade buttons use original p/g/s/c denominations",
     assert.equal(buy.hidden,true);
     const upgrade=doc.getElementById("business-upgrade-farm");
     assert.equal(upgrade.textContent,"Upgrade · 8g 75s");
-    assert.equal(doc.getElementById("businessSummary").textContent.includes("Income/day: 55c"),true);
+    assert.equal(doc.getElementById("businessSummary").textContent.includes("income/day: 55c"),true);
     upgrade.click();
     assert.equal(state.businesses.owned.farm.level,2);
     assert.equal(saves(),2);
