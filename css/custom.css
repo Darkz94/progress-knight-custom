@@ -164,3 +164,24 @@ body.dark {
 @media (max-width: 1180px) { .planner-row { grid-template-columns: minmax(130px, 1fr) minmax(90px, 140px) minmax(95px, 120px) minmax(80px, 90px); gap: 7px; padding: 11px; } }
 @media (max-width: 930px) { .achievement-grid { grid-template-columns: 1fr; } .planner-row { grid-template-columns: minmax(150px, 1fr) 1fr; } .planner-row .planner-skip { justify-content: flex-start; } }
 @media (max-width: 540px) { .planner-row { gap: 10px; padding: 11px; } .planner-skill { grid-column: 1 / -1; } .planner-row label { min-width: 0; } }
+
+
+/* Equipment & Upgrades: a separate coin-purchase system (no rent). */
+.equipment-slots { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin: 18px 0; }
+.gear-slot { padding: 12px 10px; border: 1px solid var(--pk-border); border-radius: 11px; background: var(--pk-accent-soft); color: var(--pk-ink); font-size: 12px; font-weight: 700; }
+.gear-section-title { margin: 23px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--pk-border); font-size: 18px; font-weight: 800; color: var(--pk-accent); }
+.gear-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 13px; }
+.gear-card { padding: 16px; min-width: 0; border: 1px solid var(--pk-border); border-radius: 14px; background: var(--pk-surface-soft); display: flex; flex-direction: column; align-items: stretch; gap: 9px; }
+.gear-card.gear-equipped { border-color: var(--pk-accent); box-shadow: inset 0 0 0 1px var(--pk-accent-soft); }
+.gear-card h4 { margin: 0; font-size: 17px; font-weight: 800; }
+.gear-card p { margin: 0; color: var(--pk-muted); font-size: 12px; }
+.gear-card .gear-stat { color: var(--pk-ink); font-weight: 700; font-size: 13px; }
+.gear-card .gear-requirement { font-size: 11px; }
+.gear-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+.gear-actions button { border-radius: 8px; padding: 8px 10px; min-height: 38px; font-size: 12px; flex: 1 1 auto; }
+.gear-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.gear-actions [hidden] { display: none !important; }
+@media (max-width: 1200px) { .gear-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } .equipment-slots { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 860px) { .gear-grid { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 760px) { .gear-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 560px) { .gear-grid { grid-template-columns: minmax(0,1fr); } .equipment-slots { grid-template-columns: repeat(2, minmax(0,1fr)); } }
