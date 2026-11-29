@@ -15,6 +15,10 @@ var gameData = {
     currentSkill: null,
     currentProperty: null,
     currentMisc: null,
+    automation: {
+        shop: { purchased: false, enabled: false },
+        career: { purchased: false, enabled: false },
+    },
 }
 
 var tempData = {}
@@ -25,6 +29,7 @@ const autoPromoteElement = document.getElementById("autoPromote")
 const autoLearnElement = document.getElementById("autoLearn")
 
 const updateSpeed = 20
+const AUTOMATION_COSTS = Object.freeze({ shop: 25000, career: 75000 })
 
 const baseLifespan = 365 * 70
 
@@ -707,6 +712,11 @@ function getNextEntity(data, categoryType, entityName) {
 }
 
 function autoPromote() {
+    // A purchased Career Advisor takes priority over the existing free auto-promote.
+    if (isAutomationRunning("career")) {
+        selectBestCareer()
+        return
+    }
     if (!autoPromoteElement.checked || !gameData.currentJob) return
     var nextEntity = getNextEntity(gameData.taskData, jobCategories, gameData.currentJob.name)
     if (nextEntity == null) return
@@ -763,6 +773,139 @@ function autoLearn() {
     var requirement = gameData.requirements[skillWithLowestMaxXp.name]
     if (!requirement || !requirement.isCompleted()) return
     gameData.currentSkill = skillWithLowestMaxXp
+}
+
+function ensureAutomationState() {
+    if (!gameData.automation || typeof gameData.automation !== "object") gameData.automation = {}
+    for (const kind of Object.keys(AUTOMATION_COSTS)) {
+        var helper = gameData.automation[kind]
+        if (!helper || typeof helper !== "object" || Array.isArray(helper)) {
+            gameData.automation[kind] = { purchased: false, enabled: false }
+        } else {
+            helper.purchased = helper.purchased === true
+            helper.enabled = helper.purchased && helper.enabled === true
+        }
+    }
+}
+
+function isAutomationRunning(kind) {
+    var helper = gameData.automation && gameData.automation[kind]
+    // Open-game play only. Never calculate time since last visit.
+    return !!(helper && helper.purchased && helper.enabled && !gameData.paused &&
+        gameData.days < getLifespan())
+}
+
+function buyAutomation(kind) {
+    if (!Object.prototype.hasOwnProperty.call(AUTOMATION_COSTS, kind)) return false
+    ensureAutomationState()
+    var helper = gameData.automation[kind]
+    var price = AUTOMATION_COSTS[kind]
+    if (helper.purchased || !Number.isFinite(gameData.coins) || gameData.coins < price) {
+        setAutomationStatus(helper.purchased ? "Already hired." : "Not enough coins to hire this helper.")
+        return false
+    }
+    gameData.coins -= price
+    helper.purchased = true
+    helper.enabled = true
+    saveGameData()
+    renderAutomation()
+    setAutomationStatus(kind === "shop" ? "Guild Steward hired." : "Career Advisor hired.")
+    return true
+}
+
+function toggleAutomation(kind) {
+    if (!Object.prototype.hasOwnProperty.call(AUTOMATION_COSTS, kind)) return false
+    ensureAutomationState()
+    var helper = gameData.automation[kind]
+    if (!helper.purchased) return false
+    helper.enabled = !helper.enabled
+    saveGameData()
+    renderAutomation()
+    setAutomationStatus((kind === "shop" ? "Guild Steward" : "Career Advisor") +
+        (helper.enabled ? " enabled." : " disabled."))
+    return helper.enabled
+}
+
+function setAutomationStatus(message) {
+    var status = document.getElementById("automationStatus")
+    if (status) status.textContent = message
+}
+
+function renderAutomation() {
+    ensureAutomationState()
+    for (const kind of Object.keys(AUTOMATION_COSTS)) {
+        var helper = gameData.automation[kind]
+        var suffix = kind === "shop" ? "Shop" : "Career"
+        var purchase = document.getElementById("buyAuto" + suffix)
+        var toggle = document.getElementById("toggleAuto" + suffix)
+        if (!purchase || !toggle) continue
+        purchase.hidden = helper.purchased
+        toggle.hidden = !helper.purchased
+        purchase.disabled = gameData.coins < AUTOMATION_COSTS[kind]
+        toggle.textContent = helper.enabled ? "ON — disable" : "OFF — enable"
+        toggle.setAttribute("aria-pressed", String(helper.enabled))
+    }
+}
+
+function selectBestCareer() {
+    if (!isAutomationRunning("career")) return false
+    var best = gameData.currentJob
+    for (const category of Object.values(jobCategories)) {
+        for (const name of category) {
+            var candidate = gameData.taskData[name]
+            var rule = gameData.requirements[name]
+            if (!candidate || !rule || !rule.isCompleted()) continue
+            if (!best || candidate.getIncome() > best.getIncome()) best = candidate
+        }
+    }
+    if (!best || best === gameData.currentJob) return false
+    gameData.currentJob = best
+    return true
+}
+
+function manageLifestyle() {
+    if (!isAutomationRunning("shop")) return false
+    var income = getIncome()
+    // Leave a comfortable income buffer to reduce bankruptcy risk.
+    if (!Number.isFinite(income) || income <= 0) return false
+    var spendingLimit = income * 0.5
+    var changed = false
+    var housing = gameData.currentProperty
+    var selected = housing
+
+    for (const name of itemCategories["Properties"]) {
+        var property = gameData.itemData[name]
+        var rule = gameData.requirements[name]
+        if (!property || !rule || !rule.isCompleted()) continue
+        var cost = property.getExpense()
+        var newTotal = getExpense() - housing.getExpense() + cost
+        // Require enough savings to survive 100 in-game days of this cost.
+        if (cost > housing.getExpense() && newTotal <= spendingLimit &&
+            gameData.coins >= newTotal * 100 && cost > selected.getExpense()) {
+            selected = property
+        }
+    }
+    if (selected !== housing) {
+        gameData.currentProperty = selected
+        changed = true
+    }
+    for (const name of itemCategories["Misc"]) {
+        var misc = gameData.itemData[name]
+        var rule = gameData.requirements[name]
+        if (!misc || !rule || !rule.isCompleted() || gameData.currentMisc.includes(misc)) continue
+        var nextTotal = getExpense() + misc.getExpense()
+        if (nextTotal <= spendingLimit && gameData.coins >= nextTotal * 100) {
+            gameData.currentMisc.push(misc)
+            changed = true
+        }
+    }
+    return changed
+}
+
+function automationTick() {
+    // Called only by a real-time interval while this page is open.
+    if (manageLifestyle()) saveGameData()
+    renderAutomation()
 }
 
 function yearsToDays(years) {
@@ -893,6 +1036,11 @@ function rebirthReset() {
 
     gameData.coins = 0
     gameData.days = 365 * 14
+    // Hired assistants are purchases for this life, not permanent prestige perks.
+    gameData.automation = {
+        shop: { purchased: false, enabled: false },
+        career: { purchased: false, enabled: false },
+    }
     gameData.currentJob = gameData.taskData["Beggar"]
     gameData.currentSkill = gameData.taskData["Concentration"]
     gameData.currentProperty = gameData.itemData["Homeless"]
@@ -1282,6 +1430,7 @@ for (key in gameData.requirements) {
 }
 
 loadGameData()
+ensureAutomationState()
 restoreInterfacePreferences()
 
 setCustomEffects()
@@ -1290,6 +1439,8 @@ addMultipliers()
 setTab(jobTabButton, "jobs")
 
 update()
+renderAutomation()
 setInterval(update, 1000 / updateSpeed)
 setInterval(saveGameData, 3000)
 setInterval(setSkillWithLowestMaxXp, 1000)
+setInterval(automationTick, 1000)
