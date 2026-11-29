@@ -1030,7 +1030,7 @@ function renderAchievements() {
         tier.textContent = definition.tier
         header.append(title, tier)
         var description = document.createElement("p")
-        description.textContent = definition.description
+        description.textContent = formatCurrencyText(definition.description)
         var progress = document.createElement("p")
         progress.id = "achievement-progress-" + definition.id
         progress.className = "achievement-progress"
@@ -1052,8 +1052,9 @@ function updateAchievementProgress() {
         if (!row) continue
         var completed = gameData.achievements && gameData.achievements.completed[definition.id] === true
         var progress = ProgressKnightFeatures.Achievements.getProgress(gameData, definition)
-        row.textContent = completed ? "✓ Completed" : Math.min(progress.value, progress.goal).toLocaleString() +
-            " / " + progress.goal.toLocaleString()
+        row.textContent = completed ? "✓ Completed" : definition.kind === "coins" ?
+            formatCurrency(Math.min(progress.value, progress.goal)) + " / " + formatCurrency(progress.goal) :
+            Math.min(progress.value, progress.goal).toLocaleString() + " / " + progress.goal.toLocaleString()
     }
 }
 
@@ -1088,13 +1089,13 @@ function handleContractAction(action, id) {
         result = {ok:abandoned, message:abandoned ? "Contract abandoned." : "Contract was not active."}
     } else return
     if (result.ok) saveGameData()
-    setWorldStatus("contractStatus", result.message)
+    setWorldStatus("contractStatus", formatCurrencyText(result.message))
     renderWorldPanels()
 }
 function handleEventChoice(id) {
     var result = ProgressKnightWorld.chooseEvent(gameData, id)
     if (result.ok) saveGameData()
-    setWorldStatus("lifeEventStatus", result.message)
+    setWorldStatus("lifeEventStatus", formatCurrencyText(result.message))
     renderWorldPanels()
 }
 function showLifeEvents() {
@@ -1123,14 +1124,16 @@ function renderWorldPanels() {
             var card = worldNode("article","world-card"+(completed?" world-completed":""))
             var header = worldNode("div","world-card-head")
             header.appendChild(worldNode("strong","",c.title))
-            header.appendChild(worldNode("span","world-reward","+"+c.reward.toLocaleString()+" coins"))
+            header.appendChild(worldNode("span","world-reward","+"+formatCurrency(c.reward)))
             card.appendChild(header)
-            card.appendChild(worldNode("p","",c.description))
+            card.appendChild(worldNode("p","",formatCurrencyText(c.description)))
             if (entry) {
                 var value = ProgressKnightWorld.progress(gameData,entry)
-                var unit = c.type === "work" ? " days" : c.type === "earn" ? " coins" : " levels"
-                card.appendChild(worldNode("p","world-progress",
-                    Math.floor(value).toLocaleString()+" / "+c.goal.toLocaleString()+unit))
+                var unit = c.type === "work" ? " days" : " levels"
+                var progressLabel = c.type === "earn" ?
+                    formatCurrency(value)+" / "+formatCurrency(c.goal) :
+                    Math.floor(value).toLocaleString()+" / "+c.goal.toLocaleString()+unit
+                card.appendChild(worldNode("p","world-progress",progressLabel))
             } else if (completed) {
                 card.appendChild(worldNode("p","world-progress","✓ Claimed this life"))
             } else if (c.unlock) {
@@ -1193,10 +1196,10 @@ function renderWorldPanels() {
         if (pending) {
             var card = worldNode("article","world-event-card")
             card.appendChild(worldNode("h3","",pending.icon+" "+pending.title))
-            card.appendChild(worldNode("p","",pending.text))
+            card.appendChild(worldNode("p","",formatCurrencyText(pending.text)))
             var choices = worldNode("div","world-event-choices")
             for (const option of pending.options) {
-                var button = worldNode("button","w3-button button",option.label)
+                var button = worldNode("button","w3-button button",formatCurrencyText(option.label))
                 button.disabled = gameData.coins + option.coins < 0
                 button.addEventListener("click",function(){handleEventChoice(option.id)})
                 choices.appendChild(button)
@@ -1325,10 +1328,10 @@ function refreshEquipmentUI() {
         var unequip = document.getElementById("gear-unequip-" + item.id)
         buy.hidden = owned
         buy.disabled = !canBuy || gameData.coins < item.cost
-        buy.textContent = canBuy ? "Buy · " + format(item.cost) + " coins" : "Locked"
+        buy.textContent = canBuy ? "Buy · " + formatCurrency(item.cost) : "Locked"
         upgrade.hidden = !owned || upgradeCost === null
         upgrade.disabled = !owned || upgradeCost === null || gameData.coins < upgradeCost
-        upgrade.textContent = upgradeCost === null ? "Max level" : "Upgrade · " + format(upgradeCost) + " coins"
+        upgrade.textContent = upgradeCost === null ? "Max level" : "Upgrade · " + formatCurrency(upgradeCost)
         equip.hidden = !owned || equipped
         equip.textContent = "Equip"
         unequip.hidden = !owned || !equipped
@@ -1362,7 +1365,7 @@ function buyAutomation(kind) {
     var helper = gameData.automation[kind]
     var price = AUTOMATION_COSTS[kind]
     if (helper.purchased || !Number.isFinite(gameData.coins) || gameData.coins < price) {
-        setAutomationStatus(helper.purchased ? "Already hired." : "Not enough coins to hire this helper.")
+        setAutomationStatus(helper.purchased ? "Already hired." : "Not enough funds to hire this helper.")
         return false
     }
     gameData.coins -= price
@@ -1401,6 +1404,8 @@ function renderAutomation() {
         var toggle = document.getElementById("toggleAuto" + suffix)
         if (!purchase || !toggle) continue
         purchase.hidden = helper.purchased
+        var priceLabel = document.getElementById("automationPrice" + suffix)
+        if (priceLabel) priceLabel.textContent = formatCurrency(AUTOMATION_COSTS[kind])
         toggle.hidden = !helper.purchased
         purchase.disabled = gameData.coins < AUTOMATION_COSTS[kind]
         toggle.textContent = helper.enabled ? "ON — disable" : "OFF — enable"
@@ -1501,6 +1506,30 @@ function format(number) {
 
     // format number and add suffix
     return scaled.toFixed(1) + suffix;
+}
+
+// Read-only presentation helpers for the original platinum/gold/silver/copper
+// denominations. Reuse the game's existing conversion exactly; never rescale
+// balances, costs, rewards, save data or the original coloured sidebar display.
+function formatCurrency(amount) {
+    if (!Number.isFinite(amount)) return "—"
+    var sign = amount < 0 ? "-" : ""
+    var parts = Array.from({length: 4}, function() {
+        return {textContent: "", style: {}}
+    })
+    formatCoins(Math.abs(amount), {children: parts})
+    return sign + parts.map(function(part) {
+        return String(part.textContent).trim()
+    }).filter(Boolean).join(" ")
+}
+
+// Converts descriptive texts such as "Earn 2,500 coins" to "Earn 25s".
+// Numeric values remain unchanged in contract, achievement and event data.
+function formatCurrencyText(text) {
+    return String(text).replace(/([\\d,]+) coins\\b/gi, function(match, numeric) {
+        var amount = Number(numeric.replace(/,/g, ""))
+        return Number.isFinite(amount) ? formatCurrency(amount) : match
+    })
 }
 
 function formatCoins(coins, element) {
