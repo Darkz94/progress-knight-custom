@@ -33,6 +33,8 @@ jobs:
           node --check js/world-activities.js
           node --check js/estates-companions.js
           node --check js/economy-ui.js
+          node --check js/career-guide.js
+          node --check tests/balance-audit.test.mjs
           node --check tests/estates-companions.test.mjs
           node --check tests/economy-ui.test.mjs
           node --check tests/level-scaled-contracts-events.test.mjs
