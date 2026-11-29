@@ -966,6 +966,8 @@ function progressionTick() {
     renderWorldPanels()
     renderEconomyPanels()
     ProgressKnightCareerGuide.render()
+    ProgressKnightShopUI.render()
+    ProgressKnightShopUI.renderRebirth()
 }
 
 
