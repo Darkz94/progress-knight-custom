@@ -1351,6 +1351,7 @@ function assignMethods() {
 
 const GAME_SAVE_KEY = "gameDataSave"
 const LEGACY_SAVE_BACKUP_KEY = "pk-save-backup-v0"
+const PREVIOUS_SAVE_BACKUP_KEY = "pk-save-backup-v1"
 // An unreadable or unsupported existing save must never be destroyed by automatic saving.
 let saveWriteBlocked = false
 
@@ -1401,8 +1402,10 @@ function loadGameData() {
             if (migration.upgraded) {
                 // Recovery snapshot is written *before* the migrated save can autosave.
                 // Never overwrite the first original backup.
-                if (!localStorage.getItem(LEGACY_SAVE_BACKUP_KEY)) {
-                    localStorage.setItem(LEGACY_SAVE_BACKUP_KEY, rawSave)
+                var backupKey = migration.fromVersion === 0 ?
+                    LEGACY_SAVE_BACKUP_KEY : PREVIOUS_SAVE_BACKUP_KEY
+                if (!localStorage.getItem(backupKey)) {
+                    localStorage.setItem(backupKey, rawSave)
                 }
             }
             gameData = migration.data
@@ -1551,6 +1554,28 @@ function downloadLegacyBackup() {
         setSaveStatus("Original pre-upgrade save downloaded.")
     } catch (error) {
         setSaveStatus("Cannot access the original backup. Browser storage may be unavailable.")
+    }
+}
+
+function downloadPreviousBackup() {
+    try {
+        var backup = localStorage.getItem(PREVIOUS_SAVE_BACKUP_KEY)
+        if (!backup) {
+            setSaveStatus("No version 1 backup is stored on this device.")
+            return
+        }
+        var blob = new Blob([backup], { type: "application/json" })
+        var url = URL.createObjectURL(blob)
+        var link = document.createElement("a")
+        link.href = url
+        link.download = "progress-knight-original-v1-save.json"
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        setTimeout(function() { URL.revokeObjectURL(url) }, 1000)
+        setSaveStatus("Your pre-upgrade version 1 save has been downloaded.")
+    } catch (error) {
+        setSaveStatus("Cannot access the version 1 backup. Browser storage may be unavailable.")
     }
 }
 
