@@ -117,6 +117,9 @@ function card(d,type) {
 function render(){
  const holder=document.getElementById("expandedShopCatalog");
  if(!holder || !gameData.shopExpansion)return;
+ // Don't rebuild the selected-skill dropdown while its native menu is open.
+ // A once-per-second refresh would otherwise steal focus on mobile.
+ if(document.activeElement?.classList?.contains("shop-extension-select"))return;
  holder.replaceChildren();
  if(section==="facilities"){
   const count=Object.values(gameData.shopExpansion.facilities).filter(x=>x.active).length;
