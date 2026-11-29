@@ -310,6 +310,7 @@
                             </div>
                             <div class="save-actions backup-actions">
                                 <button class="w3-button button" onClick="downloadSaveFile()">Download backup file</button>
+                                <button class="w3-button button" onClick="downloadLegacyBackup()">Download pre-upgrade backup</button>
                                 <label class="backup-file-label">Restore backup file
                                     <input type="file" accept=".json,application/json" onchange="importSaveFile(this)" aria-label="Restore Progress Knight save from JSON file">
                                 </label>
@@ -340,6 +341,7 @@
 
 <script type="text/javascript" src="js/HackTimer.js"></script>
 <script type="text/javascript" src="js/classes.js"></script>
+<script type="text/javascript" src="js/save-migrations.js"></script>
 <script type="text/javascript" src="js/main.js"></script>
 
 </html>
