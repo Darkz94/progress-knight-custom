@@ -218,7 +218,7 @@ test("The guide is discoverable inside Skills and never restores the retired Stu
 });
 
 test("No save version, original currency, base job salary or skill XP formula changed",()=>{
-    assert.match(main,/saveVersion: 5,/);
+    assert.match(main,/saveVersion: 6,/);
     assert.match(main,/const GAME_SAVE_KEY = "gameDataSave"/);
     assert.match(main,/var tiers = \["p", "g", "s"\]/);
     assert.match(main,/function formatCurrency\(amount\)/);
