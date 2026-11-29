@@ -5,7 +5,7 @@
 (function(root) {
     "use strict";
 
-    const CURRENT_VERSION = 2;
+    const CURRENT_VERSION = 3;
 
     function isRecord(value) {
         return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -120,6 +120,25 @@
         return { completed: completed };
     }
 
+    function mergeEquipment(saved) {
+        // Equipment IDs and upgrade levels are plain data, not serialized objects.
+        // Detailed catalog validation happens in ProgressKnightEquipment.normalize.
+        const source = isRecord(saved) ? saved : {};
+        const owned = isRecord(source.owned) ? source.owned : {};
+        const equipped = isRecord(source.equipped) ? source.equipped : {};
+        const result = { owned:{}, equipped:{ weapon:null, armour:null, tool:null, accessory:null } };
+        for (const id of Object.keys(owned)) {
+            if (/^[a-z0-9-]{1,80}$/.test(id) &&
+                Number.isInteger(owned[id]) && owned[id] >= 0 && owned[id] <= 5) result.owned[id] = owned[id];
+        }
+        for (const slot of Object.keys(result.equipped)) {
+            const id = equipped[slot];
+            if (typeof id === "string" && Object.prototype.hasOwnProperty.call(result.owned,id))
+                result.equipped[slot] = id;
+        }
+        return result;
+    }
+
     function migrateSave(raw, defaults) {
         const fromVersion = getSaveVersion(raw);
         if (!isRecord(defaults) ||
@@ -146,6 +165,7 @@
         data.requirements = mergeRequirements(raw.requirements, defaults.requirements);
         data.studyPlanner = mergeStudyPlanner(raw.studyPlanner, defaults);
         data.achievements = mergeAchievements(raw.achievements);
+        data.equipment = mergeEquipment(raw.equipment);
         data.saveVersion = CURRENT_VERSION;
 
         return {
