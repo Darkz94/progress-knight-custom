@@ -1599,7 +1599,8 @@ function rebirthReset() {
 
     gameData.coins = 0
     gameData.days = 365 * 14
-    // Contracts and pending events reset each life; lifetime counters survive.
+    // Restart the event schedule from the new character's age, not the old one.
+    // Completed lifetime counts remain intact; current-life contracts reset.
     ProgressKnightWorld.resetLife(gameData)
     // New equipment and paid helpers belong to this life; lifetime achievements stay.
     gameData.equipment = ProgressKnightEquipment.blankState()
