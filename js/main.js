@@ -1866,13 +1866,13 @@ gameData.requirements = {
     "Royal Guard": new TaskRequirement([getTaskElement("Royal Guard")], [{task: "Knight", requirement: 15}, {task: "Strength", requirement: 120}]),
     "Commander": new TaskRequirement([getTaskElement("Commander")], [{task: "Royal Guard", requirement: 25}, {task: "Battle tactics", requirement: 200}]),
     "Champion": new TaskRequirement([getTaskElement("Champion")], [{task: "Commander", requirement: 30}, {task: "Strength", requirement: 500}]),
-    "Dragon Hunter": new TaskRequirement([getTaskElement("Dragon Hunter")], [{task: "Champion", requirement: 40}, {task: "Battle tactics", requirement: 650}]),
+    "Dragon Hunter": new TaskRequirement([getTaskElement("Dragon Hunter")], [{task: "Champion", requirement: 40}, {task: "Legendary knight", requirement: 15}, {task: "Battle tactics", requirement: 1100}]),
 
     //High Arcana — alternate advanced magical professions.
     "Enchanter": new TaskRequirement([getTaskElement("Enchanter")], [{task: "Apprentice mage", requirement: 20}, {task: "Mana control", requirement: 550}]),
     "Sorcerer": new TaskRequirement([getTaskElement("Sorcerer")], [{task: "Enchanter", requirement: 25}, {task: "Mana control", requirement: 1000}]),
     "Archmage": new TaskRequirement([getTaskElement("Archmage")], [{task: "Sorcerer", requirement: 35}, {task: "Mana control", requirement: 1400}]),
-    "Grand Magister": new TaskRequirement([getTaskElement("Grand Magister")], [{task: "Archmage", requirement: 50}, {task: "Mana control", requirement: 1900}]),
+    "Grand Magister": new TaskRequirement([getTaskElement("Grand Magister")], [{task: "Archmage", requirement: 50}, {task: "Chairman", requirement: 25}, {task: "Mana control", requirement: 2100}]),
 
     //Fundamentals
     "Concentration": new TaskRequirement([getTaskElement("Concentration")], []),
