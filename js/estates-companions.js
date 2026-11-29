@@ -26,7 +26,7 @@
         {id:"squire",name:"Squire",icon:"🛡️",description:"Assists with practical work and military training.",
             cost:35000,wage:15,effect:"jobXp",bonus:.04,unlock:{job:"Footman",level:5}},
         {id:"scholar",name:"Scholar",icon:"📚",description:"Studies alongside you and supports every skill.",
-            cost:90000,wage:20,effect:"skillXp",bonus:.05,unlock:{skill:"Concentration",level:50}},
+            cost:90000,wage:15,effect:"skillXp",bonus:.05,unlock:{skill:"Concentration",level:50}},
         {id:"mercenary",name:"Mercenary",icon:"⚔️",description:"Improves experience gained in military careers.",
             cost:250000,wage:150,effect:"militaryXp",bonus:.07,unlock:{job:"Knight",level:10}},
         {id:"apprentice-mage",name:"Apprentice Mage",icon:"🔮",description:"Helps research spellcraft and magical disciplines.",
