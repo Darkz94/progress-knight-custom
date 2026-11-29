@@ -393,23 +393,34 @@
                     <ul>
                         <li>
                             <h2>Save & backup</h2>
-                            <p>Your progress saves automatically in this browser. Download a backup before switching devices or clearing browser data.</p>
-                            <div class="save-actions">
-                                <button class="w3-button button" onClick="exportGameData()">Export code</button>
-                                <button class="w3-button button" onClick="importGameData()">Import code</button>
-                                <input id="importExportBox" type="text" aria-label="Save code to import or export" placeholder="Paste exported save code here">
-                            </div>
-                            <div class="save-actions backup-actions">
-                                <button class="w3-button button" onClick="downloadSaveFile()">Download backup file</button>
-                                <button class="w3-button button" onClick="downloadLegacyBackup()">Download original v0 backup</button>
-                                <button class="w3-button button" onClick="downloadPreviousBackup()">Download previous v1 backup</button>
-                                <button class="w3-button button" onClick="downloadVersion2Backup()">Download previous v2 backup</button>
-                                <button class="w3-button button" onClick="downloadVersion3Backup()">Download previous v3 backup</button>
-                                <button class="w3-button button" onClick="downloadVersion4Backup()">Download previous v4 backup</button>
-                                <label class="backup-file-label">Restore backup file
-                                    <input type="file" accept=".json,application/json" onchange="importSaveFile(this)" aria-label="Restore Progress Knight save from JSON file">
+                            <p>Your progress saves automatically in this browser. Keep a backup file before switching devices or clearing browser data.</p>
+                            <div class="save-actions save-primary-actions">
+                                <button id="downloadCurrentBackup" class="w3-button button" type="button" onclick="downloadSaveFile()">Download backup</button>
+                                <label class="backup-file-label" for="restoreBackupFile">Restore backup
+                                    <input id="restoreBackupFile" class="backup-upload-input" type="file" accept=".json,application/json" onchange="importSaveFile(this)" aria-label="Choose a Progress Knight backup file">
                                 </label>
                             </div>
+                            <details class="save-advanced" id="advancedSaveTools" ontoggle="if (this.open) refreshRecoveryBackups()">
+                                <summary>Advanced options: save codes & older backups</summary>
+                                <div class="save-advanced-body">
+                                    <p>Use a save code to transfer progress manually.</p>
+                                    <div class="save-actions save-code-actions">
+                                        <button class="w3-button button" type="button" onclick="exportGameData()">Export code</button>
+                                        <button class="w3-button button" type="button" onclick="importGameData()">Import code</button>
+                                        <input id="importExportBox" type="text" aria-label="Save code to import or export" placeholder="Paste exported save code here">
+                                    </div>
+                                    <div class="save-recovery">
+                                        <h3>Earlier recovery copies</h3>
+                                        <p>The game keeps an original copy when upgrading an old save. Only versions stored in this browser appear here. None are deleted.</p>
+                                        <div class="save-actions">
+                                            <select id="recoveryBackupSelect" aria-label="Choose an earlier save version">
+                                                <option value="">Open this section to check backups</option>
+                                            </select>
+                                            <button id="downloadRecoveryBackup" class="w3-button button" type="button" onclick="downloadSelectedRecoveryBackup()" disabled>Download recovery copy</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </details>
                             <p id="saveStatus" class="save-status" role="status" aria-live="polite"></p>
                         </li>
                         <li>
