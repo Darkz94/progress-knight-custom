@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "feature/**"
+      - "foundation/**"
   pull_request:
     branches:
       - main
@@ -26,6 +27,8 @@ jobs:
           node --check js/HackTimer.js
           node --check js/classes.js
           node --check js/main.js
+          node --check js/save-migrations.js
           node --check tests/regression.test.mjs
+          node --check tests/save-migration.test.mjs
       - name: Run UI and save regression checks
-        run: node --test tests/regression.test.mjs
+        run: node --test tests/*.test.mjs
