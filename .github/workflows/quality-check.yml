@@ -37,6 +37,7 @@ jobs:
           node --check js/shop-expansion.js
           node --check js/shop-expansion-ui.js
           node --check tests/shop-rebirth.test.mjs
+          node --check tests/shop-ui.test.mjs
           node --check tests/balance-audit.test.mjs
           node --check tests/estates-companions.test.mjs
           node --check tests/economy-ui.test.mjs
