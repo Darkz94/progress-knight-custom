@@ -1,5 +1,5 @@
 var gameData = {
-    saveVersion: 2,
+    saveVersion: 3,
     taskData: {},
     itemData: {},
 
@@ -22,6 +22,7 @@ var gameData = {
     },
     studyPlanner: { enabled: false, entries: {} },
     achievements: { completed: {} },
+    equipment: { owned: {}, equipped: { weapon: null, armour: null, tool: null, accessory: null } },
 }
 
 var tempData = {}
@@ -63,6 +64,22 @@ const jobBaseData = {
     "Wizard": {name: "Wizard", maxXp: 100000000, income: 50000},
     "Master wizard": {name: "Master wizard", maxXp: 10000000000, income: 250000},
     "Chairman": {name: "Chairman", maxXp: 1000000000000, income: 1000000},
+
+    // Alternative progression branches. Original jobs and career paths are unchanged.
+    "Carpenter": {name: "Carpenter", maxXp: 2200, income: 125},
+    "Master Craftsman": {name: "Master Craftsman", maxXp: 19000, income: 750},
+    "Alchemist": {name: "Alchemist", maxXp: 250000, income: 12000},
+    "Guild Merchant": {name: "Guild Merchant", maxXp: 4500000, income: 150000},
+
+    "Royal Guard": {name: "Royal Guard", maxXp: 800000, income: 1200},
+    "Commander": {name: "Commander", maxXp: 8000000, income: 9000},
+    "Champion": {name: "Champion", maxXp: 70000000, income: 70000},
+    "Dragon Hunter": {name: "Dragon Hunter", maxXp: 600000000, income: 450000},
+
+    "Enchanter": {name: "Enchanter", maxXp: 2000000, income: 4500},
+    "Sorcerer": {name: "Sorcerer", maxXp: 22000000, income: 55000},
+    "Archmage": {name: "Archmage", maxXp: 180000000, income: 275000},
+    "Grand Magister": {name: "Grand Magister", maxXp: 1200000000, income: 1500000},
 }
 
 const skillBaseData = {
@@ -112,7 +129,10 @@ const itemBaseData = {
 const jobCategories = {
     "Common work": ["Beggar", "Farmer", "Fisherman", "Miner", "Blacksmith", "Merchant"],
     "Military" : ["Squire", "Footman", "Veteran footman", "Knight", "Veteran knight", "Elite knight", "Holy knight", "Legendary knight"],
-    "The Arcane Association" : ["Student", "Apprentice mage", "Mage", "Wizard", "Master wizard", "Chairman"]
+    "The Arcane Association" : ["Student", "Apprentice mage", "Mage", "Wizard", "Master wizard", "Chairman"],
+    "Guild Professions": ["Carpenter", "Master Craftsman", "Alchemist", "Guild Merchant"],
+    "Royal Vanguard": ["Royal Guard", "Commander", "Champion", "Dragon Hunter"],
+    "High Arcana": ["Enchanter", "Sorcerer", "Archmage", "Grand Magister"],
 }
 
 const skillCategories = {
@@ -137,6 +157,9 @@ const headerRowColors = {
     "Dark magic": "#73000f",
     "Properties": "#219ebc",
     "Misc": "#b56576",
+    "Guild Professions": "#996735",
+    "Royal Vanguard": "#466c9d",
+    "High Arcana": "#5e45a5",
 }
 
 const tooltips = {
@@ -162,6 +185,19 @@ const tooltips = {
     "Wizard": "Utilise advanced spells to ravage and destroy entire legions of enemy soldiers. Only a small percentage of mages deserve to attain this role and are rewarded with an insanely high pay.",
     "Master wizard": "Blessed with unparalleled talent, perform unbelievable feats with magic at will. It is said that a master wizard has enough destructive power to wipe an empire off the map.",
     "Chairman": "Spend your days administrating The Arcane Association and investigate the concepts of true immortality. The chairman receives ludicrous amounts of pay daily.",
+
+    "Carpenter": "Build fine wooden structures and discover the profits of masterful craftsmanship.",
+    "Master Craftsman": "Oversee skilled artisans and construct masterpieces for wealthy patrons.",
+    "Alchemist": "Turn rare materials and magical knowledge into profitable creations.",
+    "Guild Merchant": "Lead an elite trading guild and manage its most valuable contracts.",
+    "Royal Guard": "Serve the crown after proving yourself on the battlefield.",
+    "Commander": "Direct soldiers and organize campaigns against formidable enemies.",
+    "Champion": "Represent the kingdom as an elite warrior renowned for tactical prowess.",
+    "Dragon Hunter": "Take on legendary monsters and receive royal rewards.",
+    "Enchanter": "Imbue artifacts with magic and earn the patronage of powerful nobles.",
+    "Sorcerer": "Master advanced mana techniques and earn substantial arcane income.",
+    "Archmage": "Guide lesser mages and command powerful spellcraft.",
+    "Grand Magister": "Lead the highest circle of the magical order.",
 
     "Concentration": "Improve your learning speed through practising intense concentration activities.",
     "Productivity": "Learn to procrastinate less at work and receive more job experience per day.",
@@ -232,6 +268,23 @@ function addMultipliers() {
         task.xpMultipliers.push(getHappiness)
         task.xpMultipliers.push(getBindedTaskEffect("Dark influence"))
         task.xpMultipliers.push(getBindedTaskEffect("Demon training"))
+        if (task instanceof Job) {
+            // Equipment is additive to the original multiplier chain and only
+            // contributes when bought and equipped during the current life.
+            task.xpMultipliers.push(function() {
+                return ProgressKnightEquipment.multiplier(gameData, "jobXp")
+            })
+            if (jobCategories["Guild Professions"].includes(task.name) ||
+                jobCategories["Common work"].includes(task.name)) {
+                task.xpMultipliers.push(function() {
+                    return ProgressKnightEquipment.multiplier(gameData, "commonXp")
+                })
+            }
+        } else if (task instanceof Skill) {
+            task.xpMultipliers.push(function() {
+                return ProgressKnightEquipment.multiplier(gameData, "skillXp")
+            })
+        }
 
         if (task instanceof Job) {
             task.incomeMultipliers.push(task.getLevelMultiplier.bind(task))
@@ -245,7 +298,11 @@ function addMultipliers() {
             task.xpMultipliers.push(getBindedItemEffect("Library"))
         }
 
-        if (jobCategories["Military"].includes(task.name)) {
+        if (jobCategories["Military"].includes(task.name) ||
+            jobCategories["Royal Vanguard"].includes(task.name)) {
+            task.xpMultipliers.push(function() {
+                return ProgressKnightEquipment.multiplier(gameData, "militaryXp")
+            })
             task.incomeMultipliers.push(getBindedTaskEffect("Strength"))
             task.xpMultipliers.push(getBindedTaskEffect("Battle tactics"))
             task.xpMultipliers.push(getBindedItemEffect("Steel longsword"))
@@ -254,7 +311,8 @@ function addMultipliers() {
             task.xpMultipliers.push(getBindedItemEffect("Dumbbells"))
         } else if (skillCategories["Magic"].includes(task.name)) {
             task.xpMultipliers.push(getBindedItemEffect("Sapphire charm"))
-        } else if (jobCategories["The Arcane Association"].includes(task.name)) {
+        } else if (jobCategories["The Arcane Association"].includes(task.name) ||
+            jobCategories["High Arcana"].includes(task.name)) {
             task.xpMultipliers.push(getBindedTaskEffect("Mana control"))
         } else if (skillCategories["Dark magic"].includes(task.name)) {
             task.xpMultipliers.push(getEvil)
@@ -994,6 +1052,121 @@ function progressionTick() {
     setSkillWithLowestMaxXp()
     renderStudyPlannerStatus()
     updateAchievements()
+    refreshEquipmentUI()
+}
+
+
+/* One-life Equipment & Upgrades. Separate from the original rent-based Shop. */
+function ensureEquipmentState() {
+    gameData.equipment = ProgressKnightEquipment.normalize(gameData.equipment)
+}
+function setEquipmentStatus(message) {
+    var node = document.getElementById("equipmentStatus")
+    if (node) node.textContent = message
+}
+function transactEquipment(action, id) {
+    var outcome
+    if (action === "buy") outcome = ProgressKnightEquipment.buy(gameData, id)
+    else if (action === "upgrade") outcome = ProgressKnightEquipment.upgrade(gameData, id)
+    else if (action === "equip") outcome = ProgressKnightEquipment.equip(gameData, id)
+    else if (action === "unequip") outcome = ProgressKnightEquipment.unequip(gameData, id)
+    else return
+    if (outcome.ok) saveGameData()
+    setEquipmentStatus(outcome.reason)
+    refreshEquipmentUI()
+}
+function renderEquipment() {
+    var container = document.getElementById("equipmentCatalog")
+    if (!container) return
+    container.replaceChildren()
+    const titles = { weapon:"Weapons", armour:"Armour", tool:"Tools", accessory:"Accessories" }
+    for (const slot of ProgressKnightEquipment.SLOTS) {
+        var heading = document.createElement("h3")
+        heading.className = "gear-section-title"
+        heading.textContent = titles[slot]
+        container.appendChild(heading)
+        var grid = document.createElement("div")
+        grid.className = "gear-grid"
+        for (const item of ProgressKnightEquipment.CATALOG.filter(function(entry) {
+            return entry.slot === slot
+        })) {
+            var card = document.createElement("article")
+            card.className = "gear-card"
+            card.id = "gear-" + item.id
+            var title = document.createElement("h4")
+            title.textContent = item.icon + " " + item.name
+            var detail = document.createElement("p")
+            detail.textContent = "Tier " + item.tier + " · " + item.description
+            var req = document.createElement("p")
+            req.className = "gear-requirement"
+            req.textContent = "Unlock: " + ProgressKnightEquipment.unlockText(item)
+            var summary = document.createElement("p")
+            summary.className = "gear-stat"
+            summary.id = "gear-stat-" + item.id
+            var actions = document.createElement("div")
+            actions.className = "gear-actions"
+            for (const action of ["buy", "upgrade", "equip", "unequip"]) {
+                var button = document.createElement("button")
+                button.type = "button"
+                button.className = "w3-button button"
+                button.id = "gear-" + action + "-" + item.id
+                button.addEventListener("click", function() {
+                    transactEquipment(action, action === "unequip" ? slot : item.id)
+                })
+                actions.appendChild(button)
+            }
+            card.append(title, detail, req, summary, actions)
+            grid.appendChild(card)
+        }
+        container.appendChild(grid)
+    }
+    refreshEquipmentUI()
+}
+function refreshEquipmentUI() {
+    var container = document.getElementById("equipmentCatalog")
+    if (!container) return
+    var slots = document.getElementById("equipmentSlots")
+    if (slots) {
+        slots.replaceChildren()
+        for (const slot of ProgressKnightEquipment.SLOTS) {
+            var chip = document.createElement("div")
+            chip.className = "gear-slot"
+            var id = gameData.equipment.equipped[slot]
+            var definition = ProgressKnightEquipment.CATALOG.find(function(x) { return x.id === id })
+            var label = slot === "armour" ? "Armour" : slot[0].toUpperCase() + slot.slice(1)
+            chip.textContent = label + ": " + (definition ? definition.name : "Empty")
+            slots.appendChild(chip)
+        }
+    }
+    for (const item of ProgressKnightEquipment.CATALOG) {
+        var owned = Object.prototype.hasOwnProperty.call(gameData.equipment.owned, item.id)
+        var level = owned ? gameData.equipment.owned[item.id] : 0
+        var equipped = gameData.equipment.equipped[item.slot] === item.id
+        var canBuy = ProgressKnightEquipment.unlocked(item, gameData.taskData)
+        var upgradeCost = ProgressKnightEquipment.upgradeCost(item, level)
+        var card = document.getElementById("gear-" + item.id)
+        if (!card) continue
+        card.classList.toggle("gear-equipped", equipped)
+        var stat = document.getElementById("gear-stat-" + item.id)
+        var bonus = Math.round((item.bonus + item.step * level) * 1000) / 10
+        stat.textContent = (owned ? "Owned · Upgrade +" + level : "Not owned") +
+            " · " + bonus + "% " + item.description +
+            (equipped ? " · Equipped" : "")
+        var buy = document.getElementById("gear-buy-" + item.id)
+        var upgrade = document.getElementById("gear-upgrade-" + item.id)
+        var equip = document.getElementById("gear-equip-" + item.id)
+        var unequip = document.getElementById("gear-unequip-" + item.id)
+        buy.hidden = owned
+        buy.disabled = !canBuy || gameData.coins < item.cost
+        buy.textContent = canBuy ? "Buy · " + format(item.cost) + " coins" : "Locked"
+        upgrade.hidden = !owned || upgradeCost === null
+        upgrade.disabled = !owned || upgradeCost === null || gameData.coins < upgradeCost
+        upgrade.textContent = upgradeCost === null ? "Max level" : "Upgrade · " + format(upgradeCost) + " coins"
+        equip.hidden = !owned || equipped
+        equip.textContent = "Equip"
+        unequip.hidden = !owned || !equipped
+        unequip.textContent = "Unequip"
+    }
 }
 
 function ensureAutomationState() {
@@ -1259,7 +1432,8 @@ function rebirthReset() {
 
     gameData.coins = 0
     gameData.days = 365 * 14
-    // Hired assistants are purchases for this life, not permanent prestige perks.
+    // New equipment and paid helpers belong to this life; lifetime achievements stay.
+    gameData.equipment = ProgressKnightEquipment.blankState()
     gameData.automation = {
         shop: { purchased: false, enabled: false },
         career: { purchased: false, enabled: false },
@@ -1356,6 +1530,7 @@ function assignMethods() {
 const GAME_SAVE_KEY = "gameDataSave"
 const LEGACY_SAVE_BACKUP_KEY = "pk-save-backup-v0"
 const PREVIOUS_SAVE_BACKUP_KEY = "pk-save-backup-v1"
+const V2_SAVE_BACKUP_KEY = "pk-save-backup-v2"
 // An unreadable or unsupported existing save must never be destroyed by automatic saving.
 let saveWriteBlocked = false
 
@@ -1406,8 +1581,8 @@ function loadGameData() {
             if (migration.upgraded) {
                 // Recovery snapshot is written *before* the migrated save can autosave.
                 // Never overwrite the first original backup.
-                var backupKey = migration.fromVersion === 0 ?
-                    LEGACY_SAVE_BACKUP_KEY : PREVIOUS_SAVE_BACKUP_KEY
+                var backupKey = migration.fromVersion === 0 ? LEGACY_SAVE_BACKUP_KEY :
+                    migration.fromVersion === 1 ? PREVIOUS_SAVE_BACKUP_KEY : V2_SAVE_BACKUP_KEY
                 if (!localStorage.getItem(backupKey)) {
                     localStorage.setItem(backupKey, rawSave)
                 }
@@ -1589,6 +1764,28 @@ function downloadPreviousBackup() {
     }
 }
 
+function downloadVersion2Backup() {
+    try {
+        var backup = localStorage.getItem(V2_SAVE_BACKUP_KEY)
+        if (!backup) {
+            setSaveStatus("No version 2 backup is stored on this device.")
+            return
+        }
+        var blob = new Blob([backup], { type: "application/json" })
+        var url = URL.createObjectURL(blob)
+        var link = document.createElement("a")
+        link.href = url
+        link.download = "progress-knight-original-v2-save.json"
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        setTimeout(function() { URL.revokeObjectURL(url) }, 1000)
+        setSaveStatus("Your version 2 save has been downloaded.")
+    } catch (error) {
+        setSaveStatus("Cannot access the version 2 backup. Browser storage may be unavailable.")
+    }
+}
+
 function importSaveFile(input) {
     var file = input.files && input.files[0]
     if (!file) return
@@ -1659,6 +1856,24 @@ gameData.requirements = {
     "Master wizard": new TaskRequirement([getTaskElement("Master wizard")], [{task: "Mana control", requirement: 1500}, {task: "Wizard", requirement: 10}]),
     "Chairman": new TaskRequirement([getTaskElement("Chairman")], [{task: "Mana control", requirement: 2000}, {task: "Master wizard", requirement: 10}]),
 
+    //Guild Professions — optional branch, original Common work is unchanged.
+    "Carpenter": new TaskRequirement([getTaskElement("Carpenter")], [{task: "Miner", requirement: 10}, {task: "Strength", requirement: 30}]),
+    "Master Craftsman": new TaskRequirement([getTaskElement("Master Craftsman")], [{task: "Carpenter", requirement: 25}, {task: "Productivity", requirement: 50}]),
+    "Alchemist": new TaskRequirement([getTaskElement("Alchemist")], [{task: "Master Craftsman", requirement: 30}, {task: "Mana control", requirement: 200}]),
+    "Guild Merchant": new TaskRequirement([getTaskElement("Guild Merchant")], [{task: "Alchemist", requirement: 40}, {task: "Bargaining", requirement: 150}]),
+
+    //Royal Vanguard — high-risk military professions after the original Knight path.
+    "Royal Guard": new TaskRequirement([getTaskElement("Royal Guard")], [{task: "Knight", requirement: 15}, {task: "Strength", requirement: 120}]),
+    "Commander": new TaskRequirement([getTaskElement("Commander")], [{task: "Royal Guard", requirement: 25}, {task: "Battle tactics", requirement: 200}]),
+    "Champion": new TaskRequirement([getTaskElement("Champion")], [{task: "Commander", requirement: 30}, {task: "Strength", requirement: 500}]),
+    "Dragon Hunter": new TaskRequirement([getTaskElement("Dragon Hunter")], [{task: "Champion", requirement: 40}, {task: "Legendary knight", requirement: 15}, {task: "Battle tactics", requirement: 1100}]),
+
+    //High Arcana — alternate advanced magical professions.
+    "Enchanter": new TaskRequirement([getTaskElement("Enchanter")], [{task: "Apprentice mage", requirement: 20}, {task: "Mana control", requirement: 550}]),
+    "Sorcerer": new TaskRequirement([getTaskElement("Sorcerer")], [{task: "Enchanter", requirement: 25}, {task: "Mana control", requirement: 1000}]),
+    "Archmage": new TaskRequirement([getTaskElement("Archmage")], [{task: "Sorcerer", requirement: 35}, {task: "Mana control", requirement: 1400}]),
+    "Grand Magister": new TaskRequirement([getTaskElement("Grand Magister")], [{task: "Archmage", requirement: 50}, {task: "Chairman", requirement: 25}, {task: "Mana control", requirement: 2100}]),
+
     //Fundamentals
     "Concentration": new TaskRequirement([getTaskElement("Concentration")], []),
     "Productivity": new TaskRequirement([getTaskElement("Productivity")], [{task: "Concentration", requirement: 5}]),
@@ -1714,6 +1929,7 @@ for (key in gameData.requirements) {
 loadGameData()
 ensureAutomationState()
 ensureStudyPlannerState()
+ensureEquipmentState()
 restoreInterfacePreferences()
 
 setCustomEffects()
@@ -1725,6 +1941,7 @@ update()
 renderAutomation()
 renderStudyPlanner()
 renderAchievements()
+renderEquipment()
 progressionTick()
 setInterval(update, 1000 / updateSpeed)
 setInterval(saveGameData, 3000)

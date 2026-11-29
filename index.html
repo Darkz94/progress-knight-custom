@@ -117,6 +117,7 @@
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Skills</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'studyPlannerTab')">Study Planner</div>
                 <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Shop</div>
+                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'equipmentTab')">Equipment</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'automationTab')">Automation</div>
                 <div class="w3-button w3-bar-item tabButton" id="rebirthTabButton" onClick="setTab(this, 'rebirth')">Amulet</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'achievementsTab')">Achievements</div>
@@ -242,6 +243,18 @@
                     </table>
                 </div>
 
+                <div class="tab" id="equipmentTab">
+                    <section class="feature-intro">
+                        <h2>Equipment & Upgrades</h2>
+                        <p>Purchase equipment for this life with coins, equip one item in each slot, and improve owned gear up to +5. Higher tiers require career or skill milestones.</p>
+                        <p class="feature-help">Equipment provides modest experience bonuses only while equipped. Purchases are one-time coin costs, not daily expenses. All gear resets when you rebirth; existing housing and shop items are unchanged.</p>
+                        <p class="feature-help">No automatic equipment purchases or offline progression.</p>
+                    </section>
+                    <div id="equipmentSlots" class="equipment-slots" aria-label="Equipped items"></div>
+                    <p id="equipmentStatus" class="feature-status" role="status" aria-live="polite"></p>
+                    <div id="equipmentCatalog" class="equipment-catalog"></div>
+                </div>
+
                 <div class="tab" id="automationTab">
                     <div class="automation-intro">
                         <h2>Guild Automation</h2>
@@ -251,7 +264,7 @@
                     <div class="automation-grid">
                         <article class="automation-card">
                             <div class="automation-card-head"><span class="automation-icon">🏠</span><strong>Guild Steward</strong></div>
-                            <p>Automatically selects improved housing and useful equipment, but only when your income can comfortably support the daily expenses.</p>
+                            <p>Automatically selects improved housing and original Shop supplies when your income can comfortably support the daily expenses. Separately purchased Equipment is managed manually.</p>
                             <p class="automation-price">25,000 coins</p>
                             <button class="w3-button button automation-purchase" id="buyAutoShop" onclick="buyAutomation('shop')">Hire Steward</button>
                             <button class="w3-button button automation-toggle" id="toggleAutoShop" onclick="toggleAutomation('shop')" hidden>Enabled</button>
@@ -337,6 +350,7 @@
                                 <button class="w3-button button" onClick="downloadSaveFile()">Download backup file</button>
                                 <button class="w3-button button" onClick="downloadLegacyBackup()">Download original v0 backup</button>
                                 <button class="w3-button button" onClick="downloadPreviousBackup()">Download previous v1 backup</button>
+                                <button class="w3-button button" onClick="downloadVersion2Backup()">Download previous v2 backup</button>
                                 <label class="backup-file-label">Restore backup file
                                     <input type="file" accept=".json,application/json" onchange="importSaveFile(this)" aria-label="Restore Progress Knight save from JSON file">
                                 </label>
@@ -369,6 +383,7 @@
 <script type="text/javascript" src="js/classes.js"></script>
 <script type="text/javascript" src="js/save-migrations.js"></script>
 <script type="text/javascript" src="js/progression-features.js"></script>
+<script type="text/javascript" src="js/equipment.js"></script>
 <script type="text/javascript" src="js/main.js"></script>
 
 </html>
