@@ -267,3 +267,27 @@ body.dark {
 @media (max-width:1140px) { .investment-grid {grid-template-columns:minmax(0,1fr);} }
 @media (max-width:760px) { .investment-grid {grid-template-columns:repeat(2,minmax(0,1fr));} }
 @media (max-width:620px) { .investment-grid {grid-template-columns:minmax(0,1fr);} }
+
+
+/* Career skill checklist: career gates remain discoverable while skills are locked. */
+.career-guide { padding: 17px; margin: 0 0 20px; border: 1px solid var(--pk-border);
+    border-radius: 14px; background: var(--pk-surface-soft); }
+.career-guide-head h2 { margin: 0 0 5px; font-size: 18px; font-weight: 800; color: var(--pk-ink); }
+.career-guide-head p { color: var(--pk-muted); font-size: 12px; margin: 0 0 14px; line-height: 1.55; }
+.career-guide-controls { display:flex; flex-direction:column; gap:5px; max-width: 470px; }
+.career-guide-controls label { font-size: 12px; font-weight: 700; color: var(--pk-ink); }
+.career-guide-controls select { padding: 11px 12px; min-height:42px; border: 1px solid var(--pk-border);
+    border-radius: 9px; color: var(--pk-ink); background: var(--pk-surface); width:100%; }
+.career-guide-list { display: grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); margin: 13px 0; }
+.career-guide-progress { grid-column:1 / -1; font-size:13px; font-weight:750; color: var(--pk-accent); margin: 0; }
+.career-requirement { border: 1px solid var(--pk-border); background: var(--pk-surface);
+    padding: 12px; border-radius:11px; display:flex; flex-direction:column; gap:6px; }
+.career-requirement.requirement-ready { opacity: .8; }
+.career-requirement-heading { display:flex; flex-wrap:wrap; align-items:start; justify-content:space-between; gap:7px; }
+.career-requirement-heading strong { font-size: 13px; color: var(--pk-ink); }
+.career-level { font-weight:800; font-size:12px; color:var(--pk-accent); font-variant-numeric:tabular-nums; }
+.career-requirement-state, .career-guide-empty { margin: 0; font-size:12px; color:var(--pk-muted); }
+.career-requirement .career-train { margin-top:7px; border-radius:9px; font-size:12px; align-self:flex-start; }
+.career-unlock-list { margin: 0; padding-left:20px; font-size:12px; color:var(--pk-muted); }
+.career-guide > .feature-help { color:var(--pk-muted); font-size:11px; margin:10px 0 0; }
+@media(max-width:720px){.career-guide-list{grid-template-columns:minmax(0,1fr);}.career-guide{padding:12px;}}
