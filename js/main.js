@@ -197,7 +197,7 @@ const tooltips = {
     "Carpenter": "Build fine wooden structures and discover the profits of masterful craftsmanship.",
     "Master Craftsman": "Oversee skilled artisans and construct masterpieces for wealthy patrons.",
     "Alchemist": "Turn rare materials and magical knowledge into profitable creations.",
-    "Guild Merchant": "Lead an elite trading guild and manage its most valuable contracts.",
+    "Guild Merchant": "Lead an elite trading guild and negotiate its most valuable trade deals.",
     "Royal Guard": "Serve the crown after proving yourself on the battlefield.",
     "Commander": "Direct soldiers and organize campaigns against formidable enemies.",
     "Champion": "Represent the kingdom as an elite warrior renowned for tactical prowess.",
