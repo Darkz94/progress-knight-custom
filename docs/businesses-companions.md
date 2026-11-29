@@ -29,7 +29,7 @@ The income and maintenance shown above are **per in-game day**, not per real-wor
 
 Each venture has four levels, including the initial purchase. The next upgrade costs `round(initial investment × 1.5 × 1.5^(current level - 1))`. Upgrades increase gross revenue and maintenance. The player can pause a business at no cost, suspending **both income and upkeep**; they can resume later.
 
-Business income is shown in the existing sidebar Income/day and Net/day totals, alongside normal job income. It is kept separate from job income for contract objectives that require coins earned specifically from jobs.
+Business income is shown in the existing sidebar Income/day and Net/day totals, alongside normal job income. It is tracked separately from regular career income for consistent reporting.
 
 There is no compound interest, offline payout or real-world timestamp-based earnings.
 
