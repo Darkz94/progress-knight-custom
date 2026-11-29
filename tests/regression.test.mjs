@@ -129,3 +129,40 @@ test("save backup functions are available and autosave key stays compatible", ()
     }
     assert.doesNotMatch(source, /localStorage\.clear\(/);
 });
+
+
+test("unreadable saved games disable autosave and retain original raw bytes", () => {
+    let written = 0, status = "";
+    const ctx = {
+        GAME_SAVE_KEY: "gameDataSave",
+        saveWriteBlocked: false,
+        gameData: { taskData: {}, itemData: {}, requirements: {} },
+        localStorage: {
+            getItem: () => "{this is not JSON}",
+            setItem: () => { written++ },
+        },
+        isValidSaveData: () => false,
+        assignMethods: () => {},
+        setSaveStatus: message => { status = message },
+        console: { warn: () => {} },
+    };
+    evaluate("loadGameData", ctx)();
+    assert.equal(ctx.saveWriteBlocked, true);
+    assert.match(status, /Autosave paused/i);
+    evaluate("saveGameData", ctx)();
+    assert.equal(written, 0);
+});
+
+test("autosave remains enabled for a healthy saved game", () => {
+    let written = 0;
+    const ctx = {
+        GAME_SAVE_KEY: "gameDataSave",
+        saveWriteBlocked: false,
+        gameData: { coins: 42 },
+        localStorage: { setItem: () => { written++ } },
+        console: { error: () => {} },
+        setSaveStatus: () => {},
+    };
+    evaluate("saveGameData", ctx)();
+    assert.equal(written, 1);
+});
