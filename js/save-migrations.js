@@ -5,7 +5,7 @@
 (function(root) {
     "use strict";
 
-    const CURRENT_VERSION = 3;
+    const CURRENT_VERSION = 4;
 
     function isRecord(value) {
         return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -139,6 +139,37 @@
         return result;
     }
 
+    function mergeContracts(saved) {
+        const source = isRecord(saved) ? saved : {};
+        return {
+            // Catalog IDs and all goal counters are strictly normalized by
+            // ProgressKnightWorld.prepare() after migration / load.
+            active: Array.isArray(source.active) ? source.active.slice(0, 3) : [],
+            completed: Array.isArray(source.completed) ? source.completed.slice(0, 256) : [],
+            lifetimeCompleted: Number.isInteger(source.lifetimeCompleted) &&
+                source.lifetimeCompleted >= 0 && source.lifetimeCompleted <= 1000000000 ?
+                source.lifetimeCompleted : 0,
+        };
+    }
+
+    function mergeLifeEvents(saved, day) {
+        const source = isRecord(saved) ? saved : {};
+        return {
+            pending: isRecord(source.pending) ? { id: source.pending.id } : null,
+            nextAtDay: Number.isFinite(source.nextAtDay) && source.nextAtDay > 0 ?
+                source.nextAtDay : day + 270,
+            lastEventId: typeof source.lastEventId === "string" ? source.lastEventId : null,
+            boost: isRecord(source.boost) ? {
+                type: source.boost.type,
+                bonus: source.boost.bonus,
+                untilDay: source.boost.untilDay,
+            } : null,
+            lifetimeResolved: Number.isInteger(source.lifetimeResolved) &&
+                source.lifetimeResolved >= 0 && source.lifetimeResolved <= 1000000000 ?
+                source.lifetimeResolved : 0,
+        };
+    }
+
     function migrateSave(raw, defaults) {
         const fromVersion = getSaveVersion(raw);
         if (!isRecord(defaults) ||
@@ -166,6 +197,8 @@
         data.studyPlanner = mergeStudyPlanner(raw.studyPlanner, defaults);
         data.achievements = mergeAchievements(raw.achievements);
         data.equipment = mergeEquipment(raw.equipment);
+        data.contracts = mergeContracts(raw.contracts);
+        data.lifeEvents = mergeLifeEvents(raw.lifeEvents, raw.days);
         data.saveVersion = CURRENT_VERSION;
 
         return {
