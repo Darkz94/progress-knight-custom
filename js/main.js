@@ -22,6 +22,7 @@ var gameData = {
     },
     achievements: { completed: {} },
     equipment: { owned: {}, equipped: { weapon: null, armour: null, tool: null, accessory: null } },
+    // Retired contract records from older saves remain inert for compatibility.
     contracts: { active: [], completed: [], lifetimeCompleted: 0 },
     lifeEvents: { pending: null, nextAtDay: 365 * 14 + 270, lastEventId: null,
         boost: null, lifetimeResolved: 0 },
@@ -196,7 +197,7 @@ const tooltips = {
     "Carpenter": "Build fine wooden structures and discover the profits of masterful craftsmanship.",
     "Master Craftsman": "Oversee skilled artisans and construct masterpieces for wealthy patrons.",
     "Alchemist": "Turn rare materials and magical knowledge into profitable creations.",
-    "Guild Merchant": "Lead an elite trading guild and manage its most valuable contracts.",
+    "Guild Merchant": "Lead an elite trading guild and negotiate its most valuable trade deals.",
     "Royal Guard": "Serve the crown after proving yourself on the battlefield.",
     "Commander": "Direct soldiers and organize campaigns against formidable enemies.",
     "Champion": "Represent the kingdom as an elite warrior renowned for tactical prowess.",
@@ -807,7 +808,7 @@ function getIncome() {
 }
 
 function increaseCoins() {
-    // Contracts count job earnings only, not income from owned businesses.
+    // Track job income separately from business income for consistent reporting.
     var coins = applySpeed(gameData.currentJob.getIncome())
     gameData.coins += coins
 }
@@ -963,7 +964,7 @@ function progressionTick() {
     setSkillWithLowestMaxXp()
     updateAchievements()
     refreshEquipmentUI()
-    renderWorldPanels()
+    renderLifeEvents()
     renderEconomyPanels()
     ProgressKnightCareerGuide.render()
     ProgressKnightShopUI.render()
@@ -972,7 +973,7 @@ function progressionTick() {
 
 
 
-/* Quests and Life Events: UI only. State and rewards live in world-activities.js. */
+/* Life Events UI. Rewards and temporary bonuses live in world-activities.js. */
 function worldNode(tag, cssClass, content) {
     var node = document.createElement(tag)
     if (cssClass) node.className = cssClass
@@ -983,133 +984,19 @@ function setWorldStatus(id, message) {
     var node = document.getElementById(id)
     if (node) node.textContent = message
 }
-function handleContractAction(action, id) {
-    var result
-    if (action === "accept") result = ProgressKnightWorld.accept(gameData, id)
-    else if (action === "claim") result = ProgressKnightWorld.claim(gameData, id)
-    else if (action === "abandon") {
-        if (!window.confirm("Abandon this contract? Its current progress will be lost.")) return
-        var abandoned = ProgressKnightWorld.abandon(gameData, id)
-        result = {ok:abandoned, message:abandoned ? "Contract abandoned." : "Contract was not active."}
-    } else return
-    if (result.ok) saveGameData()
-    setWorldStatus("contractStatus", formatCurrencyText(result.message))
-    renderWorldPanels()
-}
 function handleEventChoice(id) {
     var result = ProgressKnightWorld.chooseEvent(gameData, id)
     if (result.ok) saveGameData()
     setWorldStatus("lifeEventStatus", formatCurrencyText(result.message))
-    renderWorldPanels()
+    renderLifeEvents()
 }
 function showLifeEvents() {
     var tab = document.getElementById("lifeEventsTabButton")
     if (tab) setTab(tab, "lifeEventsTab")
 }
-function renderWorldPanels() {
-    var contracts = gameData.contracts
-    var events = gameData.lifeEvents
-    if (!contracts || !events) return
-
-    var summary = document.getElementById("contractSummary")
-    if (summary) summary.textContent = contracts.active.length + "/" + ProgressKnightWorld.MAX_ACTIVE +
-        " active contracts · " + contracts.completed.length + " completed this life · " +
-        contracts.lifetimeCompleted + " claimed across all lives"
-
-    var holder = document.getElementById("contractCatalog")
-    if (holder) {
-        holder.replaceChildren()
-        var activeTitle = worldNode("h3", "world-section-title", "Active contracts")
-        holder.appendChild(activeTitle)
-        if (contracts.active.length === 0) {
-            holder.appendChild(worldNode("p","world-empty","No active contracts. Choose up to three below."))
-        }
-        var renderContract = function(c, entry, completed) {
-            var terms = ProgressKnightWorld.contractTerms(gameData, c, entry)
-            var card = worldNode("article","world-card"+(completed?" world-completed":""))
-            var header = worldNode("div","world-card-head")
-            header.appendChild(worldNode("strong","",c.title))
-            header.appendChild(worldNode("span","world-reward","+"+formatCurrency(terms.reward)))
-            card.appendChild(header)
-            var description
-            if (completed) {
-                description = c.description
-            } else if (c.type === "skill") {
-                var start = entry ? entry.startLevel : gameData.taskData[c.skill].level
-                description = "Train "+c.skill+" from level "+Math.floor(start).toLocaleString()+
-                    " to "+Math.floor(start+terms.goal).toLocaleString()+
-                    " ("+terms.goal.toLocaleString()+" new levels)."
-            } else if (c.type === "work") {
-                description = "Work as "+c.job+" for "+terms.goal.toLocaleString()+" in-game days."
-            } else {
-                description = "Earn "+formatCurrency(terms.goal)+
-                    " from regular jobs after accepting this contract."
-            }
-            card.appendChild(worldNode("p","",formatCurrencyText(description)))
-            if (!completed && terms.basisSkill) {
-                var origin = terms.legacy ? "Original contract terms" :
-                    "Scaled to "+terms.basisSkill+" level "+
-                    Math.floor(terms.basisLevel).toLocaleString()+
-                    (entry ? " at acceptance" : " now")
-                card.appendChild(worldNode("p","world-requirement",origin))
-            }
-            if (entry) {
-                var value = ProgressKnightWorld.progress(gameData,entry)
-                var unit = c.type === "work" ? " days" : " levels"
-                var progressLabel = c.type === "earn" ?
-                    formatCurrency(value)+" / "+formatCurrency(terms.goal) :
-                    Math.floor(value).toLocaleString()+" / "+terms.goal.toLocaleString()+unit
-                card.appendChild(worldNode("p","world-progress",progressLabel))
-            } else if (completed) {
-                card.appendChild(worldNode("p","world-progress","✓ Claimed this life"))
-            } else if (c.unlock) {
-                var criterion = c.unlock.job || c.unlock.skill
-                card.appendChild(worldNode("p","world-requirement","Unlock: "+criterion+
-                    " level "+c.unlock.level))
-            }
-            var actions = worldNode("div","world-actions")
-            if (entry) {
-                var claim = worldNode("button","w3-button button","Claim reward")
-                claim.disabled = ProgressKnightWorld.progress(gameData,entry) < terms.goal
-                claim.addEventListener("click",function(){handleContractAction("claim",c.id)})
-                actions.appendChild(claim)
-                var abandon = worldNode("button","w3-button button world-subtle","Abandon")
-                abandon.addEventListener("click",function(){handleContractAction("abandon",c.id)})
-                actions.appendChild(abandon)
-            } else if (!completed) {
-                var accept = worldNode("button","w3-button button","Accept contract")
-                accept.disabled = contracts.active.length >= ProgressKnightWorld.MAX_ACTIVE ||
-                    !ProgressKnightWorld.contractUnlocked(gameData,c)
-                accept.addEventListener("click",function(){handleContractAction("accept",c.id)})
-                actions.appendChild(accept)
-            }
-            if (actions.childNodes.length) card.appendChild(actions)
-            return card
-        }
-        var activeGrid = worldNode("div","world-grid")
-        for (const entry of contracts.active) {
-            var definition = ProgressKnightWorld.CONTRACTS.find(function(c){return c.id===entry.id})
-            if (definition) activeGrid.appendChild(renderContract(definition,entry,false))
-        }
-        holder.appendChild(activeGrid)
-        holder.appendChild(worldNode("h3","world-section-title","Available contracts"))
-        var availableGrid = worldNode("div","world-grid")
-        for (const c of ProgressKnightWorld.CONTRACTS) {
-            if (!contracts.active.some(function(x){return x.id===c.id}) &&
-                !contracts.completed.includes(c.id)) availableGrid.appendChild(renderContract(c,null,false))
-        }
-        if (!availableGrid.childNodes.length) availableGrid.appendChild(
-            worldNode("p","world-empty","All contracts have been completed or accepted this life."))
-        holder.appendChild(availableGrid)
-        if (contracts.completed.length) {
-            holder.appendChild(worldNode("h3","world-section-title","Completed this life"))
-            var completedGrid = worldNode("div","world-grid")
-            for (const c of ProgressKnightWorld.CONTRACTS) {
-                if(contracts.completed.includes(c.id))completedGrid.appendChild(renderContract(c,null,true))
-            }
-            holder.appendChild(completedGrid)
-        }
-    }
+function renderLifeEvents() {
+    var events = gameData.lifeEvents;
+    if (!events) return;
 
     var notice = document.getElementById("worldEventNotice")
     var pending = ProgressKnightWorld.eventDefinition(gameData)
@@ -1465,7 +1352,7 @@ function formatCurrency(amount) {
 }
 
 // Converts descriptive texts such as "Earn 2,500 coins" to "Earn 25s".
-// Numeric values remain unchanged in contract, achievement and event data.
+// Numeric values remain unchanged in achievements and events.
 function formatCurrencyText(text) {
     return String(text).replace(/([\d,]+) coins\b/gi, function(match, numeric) {
         var amount = Number(numeric.replace(/,/g, ""))
@@ -1570,8 +1457,8 @@ function rebirthReset() {
 
     gameData.coins = 0
     gameData.days = 365 * 14
-    // Restart the event schedule from the new character's age, not the old one.
-    // Completed lifetime counts remain intact; current-life contracts reset.
+    // Restart event encounters from the new character's age, preserving
+    // lifetime resolved-event statistics and old, inert contract history.
     ProgressKnightWorld.resetLife(gameData)
     // Purchases are made for this life; lifetime statistics are retained.
     ProgressKnightEconomy.resetLife(gameData)
@@ -1788,9 +1675,7 @@ function update() {
     ensureActiveTasksAreUnlocked()
     autoPromote()
     autoLearn()
-    var balanceBeforeJob = gameData.coins
     doCurrentTask(gameData.currentJob)
-    var earnedFromJob = Math.max(0, gameData.coins - balanceBeforeJob)
     doCurrentTask(gameData.currentSkill)
     // Business earnings and companion experience advance only with the active
     // in-game tick. Never replay time away from the browser.
@@ -1802,8 +1687,7 @@ function update() {
     // World activity advances only while the existing game tick advances days.
     // No Date.now(), last-login timestamps or offline catch-up.
     if (advancedDays > 0 && gameData.days < getLifespan()) {
-        ProgressKnightWorld.recordTick(gameData, advancedDays,
-            gameData.currentJob.name, earnedFromJob, null, getIncome())
+        ProgressKnightWorld.recordTick(gameData, advancedDays, null, getIncome())
     }
     updateUI()
 }

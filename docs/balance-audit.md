@@ -1,6 +1,6 @@
 # Progress Knight Custom — Career/Skill & Economic Balance Audit
 
-**Audit basis:** Main game, tasks and unlock rules, Shop, XP multipliers, Equipment, Businesses, Companions, Contracts, Life Events, Achievements, save format and regression tests.
+**Audit basis:** Main game, tasks and unlock rules, Shop, XP multipliers, Equipment, Businesses, Companions, Life Events, Achievements, save format and regression tests.
 
 ## Verified task dependencies
 
@@ -9,7 +9,7 @@
 - All named career skill prerequisites exist in the actual `skillBaseData` and are listed in `skillCategories`.
 - Each task (every job and every skill) has a requirement definition; all prerequisite names resolve to a real job or skill.
 - No cyclical dependency chains or unreferenced skill definitions were found.
-- Every equipment, business, companion, contract and event prerequisite points to an existing job or skill.
+- Every equipment, business, companion and Life Event prerequisite points to an existing job or skill.
 
 ### Main skill thresholds for career progression
 
@@ -68,12 +68,11 @@ Other recruits' wages remain the same. Recruitment costs, XP boosts, paid-traini
 - **Career paths:** Existing job identities, salary formulas and skill/job-level gates are preserved; new high-end branches remain tied to original endgame milestones.
 - **Skills:** All have defined categories and unlocks. Auto-learn remains the original lowest-current-level logic, not the retired Study Planner.
 - **Equipment:** All 12 pieces have valid unlocks, one item per slot, capped upgrades and limited XP multipliers.
-- **Contracts:** 13 objectives and skill-level-scaled terms, frozen at acceptance. Prior active contracts retain original terms.
-- **Life Events:** Seven encounters with rewards/costs based on gross income when spawned; existing pending encounters retain old terms. XP bonuses are temporary and nonstacking.
-- **Businesses & Companions:** Business income is kept separate from job earnings for job-only contracts. Daily maintenance and wages are charged through the existing expense system; bankruptcy suspends operations without deleting assets.
+- **Life Events:** Eleven encounters with rewards/costs based on gross income when spawned; existing pending encounters retain old terms. XP bonuses are temporary and nonstacking.
+- **Businesses & Companions:** Business income remains separate from job income. Daily maintenance and wages are charged through the existing expense system; bankruptcy suspends operations without deleting assets.
 - **Rebirth and saves:** No change to rebirth decisions, skill max levels, existing progress, the save-version-5 schema or older recovery copies.
 - **Currency:** The same stored copper-unit values and original **platinum, gold, silver and copper** formatter are used throughout.
-- **Offline progression:** None added. Business revenue, companion experience, quests and life events advance only during active play.
+- **Offline progression:** None added. Business revenue, companion experience and Life Events advance only during active play.
 
 ## Areas requiring live player feedback
 

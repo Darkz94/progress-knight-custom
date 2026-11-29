@@ -145,10 +145,10 @@ test("All equipment unlocks refer to actual jobs or skills",()=>{
     }
 });
 
-test("All business, companion, contract and event unlocks refer to real tasks",()=>{
+test("All business, companion and Life Event unlocks refer to real tasks",()=>{
     const keys=new Set([...jobs(),...skills()]);
     const definitions=[...Economy.BUSINESSES,...Economy.COMPANIONS,
-        ...World.CONTRACTS,...World.EVENTS];
+        ...World.EVENTS];
     for(const item of definitions){
         if(!item.unlock)continue;
         const name=item.unlock.job||item.unlock.skill;

@@ -142,7 +142,8 @@ test("Business revenue is separate from job money and pays upkeep exactly once",
     assert.match(income,/ProgressKnightEconomy\.dailyRevenue\(gameData\)/);
     assert.match(job,/applySpeed\(gameData\.currentJob\.getIncome\(\)\)/);
     assert.match(update,/ProgressKnightEconomy\.advance\(gameData, advancedDays\)/);
-    assert.match(update,/var earnedFromJob = Math\.max\(0, gameData\.coins - balanceBeforeJob\)/);
+    assert.match(update,/doCurrentTask\(gameData\.currentJob\)/);
+    assert.doesNotMatch(update,/earnedFromJob|balanceBeforeJob/);
     assert.match(expenses,/ProgressKnightEconomy\.dailyExpenses\(gameData\)/);
     assert.equal((update.match(/ProgressKnightEconomy\.advance\(/g)||[]).length,1);
 });

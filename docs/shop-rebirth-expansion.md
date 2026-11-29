@@ -70,7 +70,7 @@ The **Progress → Amulet** screen now includes a Rebirth Preview describing wha
 
 - Existing key **`gameDataSave`**, with a backward-compatible version increase **v5 → v6**.
 - An original v5 save is copied to the separate **write-once `pk-save-backup-v5`** slot before any migrated autosave. Earlier recovery versions remain intact, and the advanced Settings dropdown discovers v5 automatically.
-- Existing levels, XP, highest levels, Evil, currencies, housing, existing gear, current businesses and companions, previous contracts and events, achievements and automation are preserved.
+- Existing levels, XP, highest levels, Evil, currencies, housing, existing gear, current businesses and companions, historical inactive contract fields and active Life Events, achievements and automation are preserved.
 - Old saves missing the new fields initialize safely. An existing count of Normal Rebirths receives the corresponding Talent points exactly once; no duplicate credit on reload.
 - No offline passage of time, earnings, supply expiry, facility revenue, character aging or XP gain was introduced.
 - On rebirth current-life Shop purchases, consumables and special housing reset. Purchased permanent talents, their points, and previously earned milestones stay.

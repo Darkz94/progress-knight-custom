@@ -19,12 +19,11 @@ function extract(name) {
     }
     throw Error("Function not closed: "+name);
 }
-const groups=["life","assets","adventure","progress"];
+const groups=["life","assets","progress"];
 const sections={
     life:["jobs","skills","shop"],
     assets:["equipmentTab","businessesTab","companionsTab"],
-    adventure:["contractsTab","lifeEventsTab"],
-    progress:["automationTab","rebirth","achievementsTab","settings"],
+    progress:["automationTab","lifeEventsTab","rebirth","achievementsTab","settings"],
 };
 
 function fakeClasses(){
@@ -65,36 +64,36 @@ function harness(){
     return {ctx,menus,mainButtons,tabs,tabButtons};
 }
 
-test("The navigation has four main groups instead of twelve crowded primary tabs",()=>{
-    assert.equal((html.match(/class="w3-button sectionButton"/g)||[]).length,4);
-    assert.equal((html.match(/class="game-subtabs"/g)||[]).length,4);
-    assert.equal((html.match(/class="w3-button tabButton"/g)||[]).length,12);
+test("The navigation has three main groups with Life Events under Progress",()=>{
+    assert.equal((html.match(/class="w3-button sectionButton"/g)||[]).length,3);
+    assert.equal((html.match(/class="game-subtabs"/g)||[]).length,3);
+    assert.equal((html.match(/class="w3-button tabButton"/g)||[]).length,11);
     for(const group of groups){
         assert.ok(html.includes('class="game-subtabs" data-group="'+group+'"'),
             "Missing group "+group);
     }
     assert.match(css,/\.game-subtabs\[hidden\] \{ display: none !important; \}/);
-    assert.match(css,/grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);
-    assert.doesNotMatch(html,/studyPlannerTab|Study Planner/);
+    assert.match(css,/\.game-section-nav \{ grid-template-columns: repeat\(3,minmax\(0,1fr\)\)/);
+    assert.doesNotMatch(html,/studyPlannerTab|Study Planner|contractsTab|Adventures/);
 });
 
 test("Opening a section hides other panels and reveals only its secondary menu",()=>{
     const h=harness();
-    const contracts=h.tabButtons.find(x=>x.id==="contractsTab");
-    h.ctx.setTab(contracts,"contractsTab");
-    assert.equal(h.tabs.find(x=>x.id==="contractsTab").style.display,"block");
-    assert.ok(h.tabs.filter(x=>x.id!=="contractsTab").every(x=>x.style.display==="none"));
-    assert.deepEqual(h.menus.map(x=>x.hidden),[true,true,false,true]);
-    assert.ok(contracts.classList.contains("w3-blue-gray"));
-    assert.ok(h.mainButtons.find(x=>x.group==="adventure").classList.contains("section-active"));
-    assert.equal(contracts.attributes["aria-current"],"page");
+    const event=h.tabButtons.find(x=>x.id==="lifeEventsTab");
+    h.ctx.setTab(event,"lifeEventsTab");
+    assert.equal(h.tabs.find(x=>x.id==="lifeEventsTab").style.display,"block");
+    assert.ok(h.tabs.filter(x=>x.id!=="lifeEventsTab").every(x=>x.style.display==="none"));
+    assert.deepEqual(h.menus.map(x=>x.hidden),[true,true,false]);
+    assert.ok(event.classList.contains("w3-blue-gray"));
+    assert.ok(h.mainButtons.find(x=>x.group==="progress").classList.contains("section-active"));
+    assert.equal(event.attributes["aria-current"],"page");
 });
 
 test("Rebirth automatically brings back the Character group and Jobs view",()=>{
     const h=harness();
     h.ctx.setTab(h.tabButtons.find(x=>x.id==="rebirth"),"rebirth");
     h.ctx.setTab(h.tabButtons.find(x=>x.id==="jobs"),"jobs");
-    assert.deepEqual(h.menus.map(x=>x.hidden),[false,true,true,true]);
+    assert.deepEqual(h.menus.map(x=>x.hidden),[false,true,true]);
     assert.equal(h.tabs.find(x=>x.id==="jobs").style.display,"block");
     assert.equal(h.mainButtons.find(x=>x.group==="life").attributes["aria-pressed"],"true");
 });
@@ -103,7 +102,7 @@ test("Sidebar event shortcut reveals Life Events even from a different group",()
     const h=harness();
     h.ctx.setTab(h.tabButtons.find(x=>x.id==="businessesTab"),"businessesTab");
     h.ctx.setTab(h.tabButtons.find(x=>x.id==="lifeEventsTab"),"lifeEventsTab");
-    assert.deepEqual(h.menus.map(x=>x.hidden),[true,true,false,true]);
+    assert.deepEqual(h.menus.map(x=>x.hidden),[true,true,false]);
     assert.equal(h.tabs.find(x=>x.id==="lifeEventsTab").style.display,"block");
     assert.match(gameText,/setTab\(tab, "lifeEventsTab"\)/);
 });
@@ -118,7 +117,7 @@ test("Every original feature panel is still reachable through a grouped menu",()
             assert.ok(h.mainButtons.find(x=>x.group===group).classList.contains("section-active"));
         }
     }
-    assert.equal(h.tabs.length,12);
+    assert.equal(h.tabs.length,11);
 });
 
 test("Only interface elements change: no offline progression, currency or saves",()=>{

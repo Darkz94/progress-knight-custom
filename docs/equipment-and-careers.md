@@ -47,4 +47,4 @@ There are **no offline earnings, XP, age progression or time-based catch-up**. P
 
 ## Future work
 
-Quests, contracts and random life events can use the new career milestones and equipment system as prerequisites and rewards, but those mechanics are not included in this release.
+Life Events can use the new career milestones as unlock requirements. Quests & Contracts were subsequently retired; they are not playable.
