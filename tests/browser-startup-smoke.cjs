@@ -4,6 +4,7 @@
  */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const vm = require("node:vm");
 const { JSDOM, VirtualConsole } = require("jsdom");
 const html = fs.readFileSync("index.html", "utf8");
 const scriptRefs = [...html.matchAll(/<script\s+[^>]*src="([^"]+)"[^>]*>/g)]
@@ -42,7 +43,7 @@ function launch(saved) {
         if(file==="js/HackTimer.js")continue;
         const source=fs.readFileSync(file,"utf8");
         try {
-            win.eval(source+"\n//# sourceURL="+file);
+            vm.runInContext(source,dom.getInternalVMContext(),{filename:file});
         }catch(err){
             throw new Error("Game startup failed while executing "+file+": "+err.stack);
         }
@@ -64,7 +65,7 @@ const fresh=launch();
 const firstDays=fresh.win.gameData.days;
 fresh.timers[0].fn();
 assert.ok(fresh.win.gameData.days>firstDays,"Game should advance on active tick");
-fresh.win.eval("saveGameData()");
+vm.runInContext("saveGameData()",fresh.dom.getInternalVMContext());
 const serialized=fresh.win.localStorage.getItem("gameDataSave");
 assert.ok(serialized&&serialized.includes('"saveVersion":6'));
 const firstCoins=fresh.win.gameData.coins;
