@@ -118,7 +118,6 @@
             <nav class="panel game-tabs" aria-label="Game sections">
                 <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Jobs</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Skills</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'studyPlannerTab')">Study Planner</div>
                 <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Shop</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'equipmentTab')">Equipment</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'businessesTab')">Businesses</div>
@@ -233,18 +232,6 @@
                     </table>
                 </div>
 
-                <div class="tab" id="studyPlannerTab">
-                    <section class="feature-intro">
-                        <h2>Study Planner</h2>
-                        <p>Choose the skills you want Auto-learn to train. High-priority skills are trained first; within the same priority, the lowest-level eligible skill wins.</p>
-                        <p>Set a target level or leave it at <strong>0 for unlimited</strong>. Excluded, locked or completed skills are skipped. Regular Auto-learn remains available.</p>
-                        <label class="feature-switch"><input id="studyPlannerEnabled" type="checkbox" onchange="setStudyPlannerEnabled(this.checked)"> Use my Study Planner</label>
-                        <p id="studyPlannerStatus" class="feature-status" role="status" aria-live="polite"></p>
-                        <p class="feature-help">The planner never adds XP or advances time on its own. Auto-learn unlocks under the original age-20 rules, and closing the game stops progression.</p>
-                    </section>
-                    <div id="studyPlannerList" class="planner-list"></div>
-                </div>
-
                 <div class="tab" id="shop">
                     <table id="itemTable" class="w3-table w3-bordered">
                     </table>
@@ -287,8 +274,8 @@
                 <div class="tab" id="contractsTab">
                     <section class="feature-intro">
                         <h2>Quests & Contracts</h2>
-                        <p>Accept up to <strong>three</strong> contracts at once. Complete work assignments, train skills or earn currency from your normal jobs, then claim one-time rewards.</p>
-                        <p class="feature-help">Contracts track progress from acceptance and reset on rebirth. Rewards are limited to one claim per contract in each life. The original careers, XP and aging are unchanged.</p>
+                        <p>Choose up to <strong>three</strong> contracts. Every offer uses your <strong>current relevant skill level</strong> to set the target and reward. Train, work or earn through normal active play to complete it.</p>
+                        <p class="feature-help">Your contract's goal and reward are locked when accepted, so levelling up afterwards cannot change the deal. Existing active contracts keep their old goals and payouts. Each contract can be claimed once per life; platinum, gold, silver and copper remain unchanged.</p>
                         <p id="contractSummary" class="world-summary"></p>
                         <p id="contractStatus" class="feature-status" role="status" aria-live="polite"></p>
                     </section>
