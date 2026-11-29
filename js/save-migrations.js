@@ -33,7 +33,16 @@
             const original = defaults[name];
             const old = saved[name];
             // Ignore obsolete or malformed records; never remove another valid task.
-            const oldTask = isRecord(old) && old.name === name ? old : {};
+            if (old !== undefined && (!isRecord(old) || old.name !== name)) {
+                throw new Error("Damaged saved task record: " + name);
+            }
+            const oldTask = old === undefined ? {} : old;
+            for (const field of ["level", "maxLevel", "xp"]) {
+                if (Object.prototype.hasOwnProperty.call(oldTask, field) &&
+                    (!Number.isFinite(oldTask[field]) || oldTask[field] < 0)) {
+                    throw new Error("Damaged saved task " + field + ": " + name);
+                }
+            }
             result[name] = Object.assign({}, original, oldTask, {
                 name: name,
                 baseData: original.baseData,
@@ -53,7 +62,10 @@
         for (const name of Object.keys(defaults)) {
             const original = defaults[name];
             const old = saved[name];
-            const oldItem = isRecord(old) && old.name === name ? old : {};
+            if (old !== undefined && (!isRecord(old) || old.name !== name)) {
+                throw new Error("Damaged saved item record: " + name);
+            }
+            const oldItem = old === undefined ? {} : old;
             result[name] = Object.assign({}, original, oldItem, {
                 name: name,
                 baseData: original.baseData,
