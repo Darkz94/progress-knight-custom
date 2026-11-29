@@ -19,7 +19,7 @@ function makeDefaults() {
     const item = name => ({ name, id: "row " + name, baseData: { name }, expenseMultipliers: [] });
     const requirement = (type, elements) => ({ type, completed: false, elements, requirements: [{ task: "Beggar", requirement: 10 }] });
     return {
-        saveVersion: 1,
+        saveVersion: 2,
         coins: 0, days: 14 * 365, evil: 0, paused: false,
         rebirthOneCount: 0, rebirthTwoCount: 0,
         automation: { shop: { purchased: false, enabled: false }, career: { purchased: false, enabled: false } },
@@ -86,8 +86,8 @@ test("migrator is included before the game code in HTML", () => {
     const migrationIndex = html.indexOf('src="js/save-migrations.js"');
     assert.ok(migrationIndex > -1);
     assert.ok(migrationIndex < html.indexOf('src="js/main.js"'));
-    assert.equal(saves.CURRENT_VERSION, 1);
-    assert.match(gameScript, /saveVersion:\s*1/);
+    assert.equal(saves.CURRENT_VERSION, 2);
+    assert.match(gameScript, /saveVersion:\s*2/);
 });
 
 test("migrates advanced legacy saves without losing levels, wealth, rebirths or automation", () => {
@@ -98,7 +98,7 @@ test("migrates advanced legacy saves without losing levels, wealth, rebirths or 
     assert.equal(out.fromVersion, 0);
     assert.equal(out.upgraded, true);
     const d = out.data;
-    assert.equal(d.saveVersion, 1);
+    assert.equal(d.saveVersion, 2);
     for (const name of ["coins", "days", "evil", "rebirthOneCount", "rebirthTwoCount"]) {
         assert.equal(d[name], old[name]);
     }
@@ -131,11 +131,22 @@ test("missing new tasks, items and requirements are initialized from the current
     assert.equal(d.requirements.Farmer.completed, false);
 });
 
-test("existing version 1 saves remain compatible and are not re-upgraded", () => {
+test("version 1 saves migrate to v2 and keep existing progress", () => {
     const existing = legacySave();
     existing.saveVersion = 1;
     const m = saves.migrateSave(existing, makeDefaults());
     assert.equal(m.fromVersion, 1);
+    assert.equal(m.upgraded, true);
+    assert.equal(m.data.saveVersion, 2);
+    assert.equal(m.data.taskData.Beggar.maxLevel, 300);
+    assert.equal(m.data.coins, 9854321);
+});
+
+test("existing version 2 saves remain compatible without another upgrade", () => {
+    const existing = legacySave();
+    existing.saveVersion = 2;
+    const m = saves.migrateSave(existing, makeDefaults());
+    assert.equal(m.fromVersion, 2);
     assert.equal(m.upgraded, false);
     assert.equal(m.data.taskData.Beggar.maxLevel, 300);
     assert.equal(m.data.coins, 9854321);
@@ -143,7 +154,7 @@ test("existing version 1 saves remain compatible and are not re-upgraded", () =>
 
 test("unknown future versions are rejected rather than silently destroyed", () => {
     const newer = legacySave();
-    newer.saveVersion = 2;
+    newer.saveVersion = 3;
     assert.throws(() => saves.migrateSave(newer, makeDefaults()), /newer version/i);
     assert.throws(() => saves.getSaveVersion({ saveVersion: -1 }), /Unrecognized/);
     assert.throws(() => saves.getSaveVersion({ saveVersion: "1" }), /Unrecognized/);
@@ -184,7 +195,7 @@ test("first load saves untouched legacy backup before replacing in-memory data",
     assert.equal(store.get("gameDataSave"), originalText, "migration must not write to save slot during load");
     assert.equal(store.get("pk-save-backup-v0"), originalText);
     assert.deepEqual(log, ["pk-save-backup-v0"]);
-    assert.equal(ctx.gameData.saveVersion, 1);
+    assert.equal(ctx.gameData.saveVersion, 2);
     assert.equal(ctx.gameData.taskData.Beggar.level, 255);
     assert.equal(ctx.saveWriteBlocked, false);
 });
