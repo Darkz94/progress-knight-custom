@@ -249,7 +249,7 @@ test("the active update trains the selected skill normally, without planner stop
         doCurrentTask:value=>progressed.push(value.name),
         ProgressKnightEconomy:{advance:()=>{}},
         ProgressKnightWorld:{recordTick:()=>{}},
-        getLifespan:()=>10000000,applyExpenses:()=>{},updateUI:()=>{}
+        getLifespan:()=>10000000,getIncome:()=>10,applyExpenses:()=>{},updateUI:()=>{}
     };
     gameFn("update",ctx)();
     assert.deepEqual(progressed,["Beggar","Concentration"]);
