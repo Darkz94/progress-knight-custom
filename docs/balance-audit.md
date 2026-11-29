@@ -25,7 +25,7 @@
 
 **Mana control exists** in Skills → Magic, but is locked until both Concentration and Meditation reach level 200. **Battle tactics** exists in Skills → Combat, unlocked after Concentration level 20. **Strength** exists in Skills → Combat immediately.
 
-A permanent **Career skill requirements** guide now appears in the **Skills** tab. It reads the real rules, allows selection of any career, displays current skill and job-level prerequisites, shows why required skills are locked, and can switch to training an unlocked skill manually. Manual selection turns Auto-learn OFF so it does not immediately override the choice. The removed Study Planner is **not reintroduced**.
+The optional Career Skill Requirements guide was subsequently removed on request. The original Skills tab, career unlock requirements, and normal Auto-learn remain unchanged.
 
 ## Business economics — corrected
 
@@ -82,7 +82,7 @@ The highest Mana control, Battle tactics and career-level thresholds are also in
 
 ## Testing
 
-Automated tests now verify all 32 career and 17 skill references, every career's prerequisite graph, no cycles or missing definitions, cross-system unlock names, investment payback bounds, companion wages, manual training, existing currency, save compatibility and the absence of offline progress.
+Automated tests now verify all 32 career and 17 skill references, every career's prerequisite graph, no cycles or missing definitions, cross-system unlock names, investment payback bounds, companion wages, existing currency, save compatibility and the absence of offline progress.
 
 Run:
 
