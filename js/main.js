@@ -1001,6 +1001,8 @@ function replaceSaveDict(dict, saveDict) {
 }
 
 const GAME_SAVE_KEY = "gameDataSave"
+// An unreadable existing save must never be destroyed by automatic saving.
+let saveWriteBlocked = false
 
 function setSaveStatus(message) {
     var status = document.getElementById("saveStatus")
@@ -1021,6 +1023,7 @@ function isValidSaveData(data) {
 }
 
 function saveGameData() {
+    if (saveWriteBlocked) return
     try {
         localStorage.setItem(GAME_SAVE_KEY, JSON.stringify(gameData))
     } catch (error) {
@@ -1031,11 +1034,13 @@ function saveGameData() {
 
 function loadGameData() {
     var gameDataSave = null
+    var rawSave = null
     try {
-        var rawSave = localStorage.getItem(GAME_SAVE_KEY)
+        rawSave = localStorage.getItem(GAME_SAVE_KEY)
         if (rawSave) gameDataSave = JSON.parse(rawSave)
     } catch (error) {
-        console.warn("Saved game could not be parsed; the original save has been preserved.", error)
+        saveWriteBlocked = true
+        console.warn("Saved game could not be parsed; autosaving is disabled to protect it.", error)
     }
 
     if (isValidSaveData(gameDataSave)) {
@@ -1044,9 +1049,10 @@ function loadGameData() {
         replaceSaveDict(gameData.taskData, gameDataSave.taskData)
         replaceSaveDict(gameData.itemData, gameDataSave.itemData)
         gameData = gameDataSave
-    } else if (gameDataSave !== null) {
-        console.warn("Saved game has invalid data. Keeping the original save untouched.")
-        setSaveStatus("Your old save could not be loaded. Make a backup before continuing.")
+    } else if (rawSave) {
+        saveWriteBlocked = true
+        console.warn("Saved game has invalid data. Autosave is paused to preserve it.")
+        setSaveStatus("Old save could not be loaded. Autosave paused. Download a backup before resetting.")
     }
 
     assignMethods()
@@ -1134,16 +1140,23 @@ function exportGameData() {
 }
 
 function downloadSaveFile() {
-    var blob = new Blob([JSON.stringify(gameData, null, 2)], { type: "application/json" })
+    // If the old save is damaged, export its exact original bytes, not the empty fallback run.
+    var backup = saveWriteBlocked ? localStorage.getItem(GAME_SAVE_KEY) : JSON.stringify(gameData, null, 2)
+    var extension = saveWriteBlocked ? ".txt" : ".json"
+    if (backup === null) {
+        setSaveStatus("No save data found to download.")
+        return
+    }
+    var blob = new Blob([backup], { type: saveWriteBlocked ? "text/plain" : "application/json" })
     var url = URL.createObjectURL(blob)
     var link = document.createElement("a")
     link.href = url
-    link.download = "progress-knight-save-" + new Date().toISOString().slice(0, 10) + ".json"
+    link.download = "progress-knight-save-" + new Date().toISOString().slice(0, 10) + extension
     document.body.appendChild(link)
     link.click()
     link.remove()
     setTimeout(function() { URL.revokeObjectURL(url) }, 1000)
-    setSaveStatus("Backup downloaded. Keep the file somewhere safe.")
+    setSaveStatus(saveWriteBlocked ? "Original damaged save backed up as text." : "Backup downloaded. Keep the file somewhere safe.")
 }
 
 function importSaveFile(input) {
