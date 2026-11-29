@@ -1,6 +1,8 @@
-# Study Planner & Achievements (Phase 3)
+# Historical: Study Planner & Achievements (Phase 3)
 
-This release adds two optional, save-compatible features to **Progress Knight Custom**.
+**Current note:** The Study Planner tab, controls and behaviour were removed at the player's request. Original Auto-learn (lowest-level available skill with manual skip checkboxes) is active again. Achievements remain available and retain their earned records. The section below documents the retired feature for historical reference; it is **not an active game feature**.
+
+This document originally described two optional, save-compatible features in **Progress Knight Custom**.
 
 ## Study Planner
 
