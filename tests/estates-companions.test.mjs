@@ -21,7 +21,7 @@ function game(coins=1000000000) {
     for(const d of [...E.BUSINESSES,...E.COMPANIONS]) {
         tasks[d.unlock.job||d.unlock.skill]={level:100};
     }
-    return {saveVersion:5,coins,days:5110,paused:false,taskData:tasks,
+    return {saveVersion:6,coins,days:5110,paused:false,taskData:tasks,
         businesses:E.blankBusinesses(),companions:E.blankCompanions()};
 }
 function getDef(id,kind) {
@@ -297,9 +297,9 @@ test("New features introduce no wall-clock catch-up, age advance or offline earn
     assert.equal(g.days,age);
 });
 
-test("Save v4 migrates to v5 with empty assets; v5 round-trips owned data",()=>{
+test("Save v4 migrates to v6 with empty assets; v6 round-trips owned data",()=>{
     const defaults={
-        saveVersion:5,coins:12,days:5110,
+        saveVersion:6,coins:12,days:5110,
         taskData:{Beggar:{name:"Beggar",baseData:{name:"Beggar",income:5},id:"row Beggar",
             level:0,maxLevel:0,xp:0,xpMultipliers:[],incomeMultipliers:[]}},
         itemData:{Homeless:{name:"Homeless",id:"row Homeless",baseData:{name:"Homeless"}}},
@@ -313,7 +313,7 @@ test("Save v4 migrates to v5 with empty assets; v5 round-trips owned data",()=>{
     delete old.businesses;delete old.companions;
     const migrated=M.migrateSave(old,defaults);
     assert.equal(migrated.upgraded,true);
-    assert.equal(migrated.data.saveVersion,5);
+    assert.equal(migrated.data.saveVersion,6);
     assert.equal(migrated.data.coins,123456);
     assert.deepEqual(plain(migrated.data.businesses),plain(E.blankBusinesses()));
     assert.deepEqual(plain(migrated.data.companions),plain(E.blankCompanions()));
@@ -324,5 +324,5 @@ test("Save v4 migrates to v5 with empty assets; v5 round-trips owned data",()=>{
     assert.equal(result.upgraded,false);
     assert.equal(result.data.businesses.owned.farm.level,3);
     assert.equal(result.data.companions.roster.scholar.experience,777);
-    assert.throws(()=>M.migrateSave({...next,saveVersion:6},defaults),/newer version/i);
+    assert.throws(()=>M.migrateSave({...next,saveVersion:7},defaults),/newer version/i);
 });
