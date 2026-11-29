@@ -1,0 +1,31 @@
+name: Progress Knight quality checks
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify JavaScript syntax
+        run: |
+          node --check js/HackTimer.js
+          node --check js/classes.js
+          node --check js/main.js
+          node --check tests/regression.test.mjs
+      - name: Run UI and save regression checks
+        run: node --test tests/regression.test.mjs
