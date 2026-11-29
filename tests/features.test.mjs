@@ -137,7 +137,7 @@ test("achievements unlock once, record progress and never change coins, age or X
     assert.ok(first.some(a => a.id === "coins-10000"));
     assert.ok(first.some(a => a.id === "beggar-10"));
     assert.ok(first.some(a => a.id === "strength-50"));
-    assert.deepEqual(Achievements.check(game), []);
+    assert.equal(Achievements.check(game).length, 0);
     const stats = Achievements.summary(game);
     assert.equal(stats.count, first.length);
     assert.ok(stats.points > 0);
