@@ -721,6 +721,8 @@ function autoPromote() {
         return
     }
     if (!autoPromoteElement.checked || !gameData.currentJob) return
+    var autoUnlock = gameData.requirements["Automation"]
+    if (autoUnlock && !autoUnlock.isCompleted()) return
     var nextEntity = getNextEntity(gameData.taskData, jobCategories, gameData.currentJob.name)
     if (nextEntity == null) return
     var requirement = gameData.requirements[nextEntity.name]
@@ -791,6 +793,8 @@ function getKeyOfLowestValueFromDict(dict) {
 
 function autoLearn() {
     if (!autoLearnElement.checked || !skillWithLowestMaxXp) return
+    var autoUnlock = gameData.requirements["Automation"]
+    if (autoUnlock && !autoUnlock.isCompleted()) return
     var requirement = gameData.requirements[skillWithLowestMaxXp.name]
     if (!requirement || !requirement.isCompleted()) return
     gameData.currentSkill = skillWithLowestMaxXp
@@ -1456,9 +1460,15 @@ function update() {
     increaseDays()
     ensureActiveTasksAreUnlocked()
     autoPromote()
+    // Re-evaluate target levels during active play so a completed target stops
+    // training immediately, rather than continuing until the next second tick.
+    var plannerTraining = gameData.studyPlanner && gameData.studyPlanner.enabled &&
+        autoLearnElement.checked && gameData.requirements["Automation"] &&
+        gameData.requirements["Automation"].isCompleted()
+    if (plannerTraining) setSkillWithLowestMaxXp()
     autoLearn()
     doCurrentTask(gameData.currentJob)
-    doCurrentTask(gameData.currentSkill)
+    if (!plannerTraining || skillWithLowestMaxXp) doCurrentTask(gameData.currentSkill)
     applyExpenses()
     updateUI()
 }
