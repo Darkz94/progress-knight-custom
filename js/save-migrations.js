@@ -5,7 +5,7 @@
 (function(root) {
     "use strict";
 
-    const CURRENT_VERSION = 4;
+    const CURRENT_VERSION = 5;
 
     function isRecord(value) {
         return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -170,6 +170,45 @@
         };
     }
 
+    function mergeBusinesses(saved) {
+        const src=isRecord(saved)?saved:{};
+        const owned=isRecord(src.owned)?src.owned:{};
+        const result={owned:{},lifetimeRevenue:0};
+        const validIds=["farm","mine","workshop","tavern","trading-company"];
+        for(const id of validIds) {
+            const entry=owned[id];
+            if(isRecord(entry) && Number.isInteger(entry.level) &&
+                entry.level>=1 && entry.level<=4) {
+                result.owned[id]={level:entry.level,active:entry.active===true};
+            }
+        }
+        if(Number.isFinite(src.lifetimeRevenue) && src.lifetimeRevenue>=0 &&
+            src.lifetimeRevenue<=Number.MAX_SAFE_INTEGER)
+            result.lifetimeRevenue=src.lifetimeRevenue;
+        return result;
+    }
+
+    function mergeCompanions(saved) {
+        const src=isRecord(saved)?saved:{};
+        const roster=isRecord(src.roster)?src.roster:{};
+        const result={roster:{},lifetimeHired:0};
+        const validIds=["squire","scholar","mercenary","apprentice-mage","master-artisan","royal-advisor"];
+        for(const id of validIds) {
+            const entry=roster[id];
+            if(isRecord(entry) && Number.isInteger(entry.level) &&
+                entry.level>=1 && entry.level<=5) {
+                result.roster[id]={
+                    level:entry.level,active:entry.active===true,
+                    experience:Number.isFinite(entry.experience) && entry.experience>=0 &&
+                        entry.experience<=Number.MAX_SAFE_INTEGER ? entry.experience : 0
+                };
+            }
+        }
+        if(Number.isInteger(src.lifetimeHired) && src.lifetimeHired>=0 &&
+            src.lifetimeHired<=1000000000)result.lifetimeHired=src.lifetimeHired;
+        return result;
+    }
+
     function migrateSave(raw, defaults) {
         const fromVersion = getSaveVersion(raw);
         if (!isRecord(defaults) ||
@@ -199,6 +238,8 @@
         data.equipment = mergeEquipment(raw.equipment);
         data.contracts = mergeContracts(raw.contracts);
         data.lifeEvents = mergeLifeEvents(raw.lifeEvents, raw.days);
+        data.businesses = mergeBusinesses(raw.businesses);
+        data.companions = mergeCompanions(raw.companions);
         data.saveVersion = CURRENT_VERSION;
 
         return {
