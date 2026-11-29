@@ -1088,10 +1088,18 @@ function renderWorldPanels() {
             var card = worldNode("article","world-event-card")
             card.appendChild(worldNode("h3","",pending.icon+" "+pending.title))
             card.appendChild(worldNode("p","",formatCurrencyText(pending.text)))
+            if (events.pending && Number.isFinite(events.pending.incomePerDay)) {
+                card.appendChild(worldNode("p","world-requirement",
+                    "Reward and choice costs based on income/day at encounter: "+
+                    formatCurrency(events.pending.incomePerDay)))
+            }
             var choices = worldNode("div","world-event-choices")
             for (const option of pending.options) {
-                var button = worldNode("button","w3-button button",formatCurrencyText(option.label))
-                button.disabled = gameData.coins + option.coins < 0
+                var choice = ProgressKnightWorld.eventOptionTerms(gameData,pending,option)
+                var caption = ProgressKnightWorld.eventChoiceLabel(gameData,pending,option)
+                var button = worldNode("button","w3-button button",formatCurrencyText(caption))
+                button.disabled = !choice || gameData.coins + choice.coins < 0 ||
+                    gameData.coins + choice.coins > Number.MAX_SAFE_INTEGER
                 button.addEventListener("click",function(){handleEventChoice(option.id)})
                 choices.appendChild(button)
             }
@@ -1751,7 +1759,7 @@ function update() {
     // No Date.now(), last-login timestamps or offline catch-up.
     if (advancedDays > 0 && gameData.days < getLifespan()) {
         ProgressKnightWorld.recordTick(gameData, advancedDays,
-            gameData.currentJob.name, earnedFromJob)
+            gameData.currentJob.name, earnedFromJob, null, getIncome())
     }
     updateUI()
 }
