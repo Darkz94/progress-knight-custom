@@ -119,7 +119,6 @@
                 <div class="game-section-nav" role="group" aria-label="Main game areas">
                     <button class="w3-button sectionButton" type="button" data-group="life" onclick="setTab(document.getElementById('jobTabButton'), 'jobs')">Character</button>
                     <button class="w3-button sectionButton" type="button" data-group="assets" onclick="setTab(document.getElementById('equipmentTabButton'), 'equipmentTab')">Assets</button>
-                    <button class="w3-button sectionButton" type="button" data-group="adventure" onclick="setTab(document.getElementById('contractsTabButton'), 'contractsTab')">Adventures</button>
                     <button class="w3-button sectionButton" type="button" data-group="progress" onclick="setTab(document.getElementById('automationTabButton'), 'automationTab')">Progress</button>
                 </div>
                 <div class="game-subtabs" data-group="life" aria-label="Character sections">
@@ -132,12 +131,9 @@
                     <button type="button" class="w3-button tabButton" onclick="setTab(this,'businessesTab')">Businesses</button>
                     <button type="button" class="w3-button tabButton" onclick="setTab(this,'companionsTab')">Companions</button>
                 </div>
-                <div class="game-subtabs" data-group="adventure" aria-label="Adventure sections" hidden>
-                    <button type="button" class="w3-button tabButton" id="contractsTabButton" onclick="setTab(this,'contractsTab')">Contracts</button>
-                    <button type="button" class="w3-button tabButton" id="lifeEventsTabButton" onclick="setTab(this,'lifeEventsTab')">Life Events</button>
-                </div>
                 <div class="game-subtabs" data-group="progress" aria-label="Progress sections" hidden>
                     <button type="button" class="w3-button tabButton" id="automationTabButton" onclick="setTab(this,'automationTab')">Automation</button>
+                    <button type="button" class="w3-button tabButton" id="lifeEventsTabButton" onclick="setTab(this,'lifeEventsTab')">Life Events</button>
                     <button type="button" class="w3-button tabButton" id="rebirthTabButton" onclick="setTab(this,'rebirth')">Amulet</button>
                     <button type="button" class="w3-button tabButton" onclick="setTab(this,'achievementsTab')">Achievements</button>
                     <button type="button" class="w3-button tabButton" onclick="setTab(this,'settings')">Settings</button>
@@ -310,21 +306,10 @@
                     <div id="companionCatalog" class="investment-grid"></div>
                 </div>
 
-                <div class="tab" id="contractsTab">
-                    <section class="feature-intro">
-                        <h2>Quests & Contracts</h2>
-                        <p>Choose up to <strong>three</strong> contracts. Every offer uses your <strong>current relevant skill level</strong> to set the target and reward. Train, work or earn through normal active play to complete it.</p>
-                        <p class="feature-help">Your contract's goal and reward are locked when accepted, so levelling up afterwards cannot change the deal. Existing active contracts keep their old goals and payouts. Each contract can be claimed once per life; platinum, gold, silver and copper remain unchanged.</p>
-                        <p id="contractSummary" class="world-summary"></p>
-                        <p id="contractStatus" class="feature-status" role="status" aria-live="polite"></p>
-                    </section>
-                    <div id="contractCatalog"></div>
-                </div>
-
                 <div class="tab" id="lifeEventsTab">
                     <section class="feature-intro">
                         <h2>Random Life Events</h2>
-                        <p>Encounters appear during active play based on your character's in-game age and unlocks. Rewards and paid choices now scale with your <strong>current income/day</strong> when the event appears, so higher-income characters receive more worthwhile offers.</p>
+                        <p>Eleven different encounters can appear during active play based on your character's in-game age and unlocks. Rewards and paid choices now scale with your <strong>current income/day</strong> when the event appears, so higher-income characters receive more worthwhile offers.</p>
                         <p>Choose how to respond: earn currency, decline, or pay for a <strong>short-lived XP bonus</strong>. The exact amount is shown in platinum, gold, silver and copper before you decide.</p>
                         <p class="feature-help">Only one encounter can wait at once. New encounter amounts are fixed at appearance; events already waiting before this update keep their original amounts. Bonuses expire after the stated in-game days, cannot stack, and reset on rebirth. No events, rewards, or aging occur while the game is closed.</p>
                         <p id="lifeEventSummary" class="world-summary"></p>
