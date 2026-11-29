@@ -312,11 +312,11 @@ test("guild steward maintains expense and coin buffers while improving lifestyle
 
 test("rebirth resets paid automation while preserving original job and skill rules", () => {
     const rebirthSource = extract("rebirthReset");
-    assert.match(rebirthSource, /gameData\\.automation =/);
+    assert.ok(rebirthSource.includes("gameData.automation ="));
     assert.match(rebirthSource, /purchased: false/);
     assert.match(rebirthSource, /enabled: false/);
-    assert.match(rebirthSource, /gameData\\.days = 365 \\* 14/);
-    assert.match(rebirthSource, /gameData\\.currentJob = gameData\\.taskData\\["Beggar"\\]/);
+    assert.ok(rebirthSource.includes("gameData.days = 365 * 14"));
+    assert.ok(rebirthSource.includes('gameData.currentJob = gameData.taskData["Beggar"]'));
 });
 
 test("Phase 2 adds no offline catch-up, age advancement, or real-world timestamp rewards", () => {
