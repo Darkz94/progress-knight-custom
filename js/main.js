@@ -1373,6 +1373,9 @@ function manageLifestyle() {
     var housing = gameData.currentProperty
     var selected = housing
 
+    // Premium rebirth residences replace ordinary housing rather than stack.
+    // Never let the Guild Steward silently change dormant standard housing.
+    if (!ProgressKnightLegacyShop.activeResidence(gameData)) {
     for (const name of itemCategories["Properties"]) {
         var property = gameData.itemData[name]
         var rule = gameData.requirements[name]
@@ -1388,6 +1391,7 @@ function manageLifestyle() {
     if (selected !== housing) {
         gameData.currentProperty = selected
         changed = true
+    }
     }
     for (const name of itemCategories["Misc"]) {
         var misc = gameData.itemData[name]
