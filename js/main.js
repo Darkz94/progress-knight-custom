@@ -1526,7 +1526,7 @@ function formatCurrency(amount) {
 // Converts descriptive texts such as "Earn 2,500 coins" to "Earn 25s".
 // Numeric values remain unchanged in contract, achievement and event data.
 function formatCurrencyText(text) {
-    return String(text).replace(/([\\d,]+) coins\\b/gi, function(match, numeric) {
+    return String(text).replace(/([\d,]+) coins\b/gi, function(match, numeric) {
         var amount = Number(numeric.replace(/,/g, ""))
         return Number.isFinite(amount) ? formatCurrency(amount) : match
     })
