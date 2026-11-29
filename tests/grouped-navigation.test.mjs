@@ -125,5 +125,5 @@ test("Only interface elements change: no offline progression, currency or saves"
     assert.match(gameText,/const GAME_SAVE_KEY = "gameDataSave"/);
     assert.match(gameText,/function formatCurrency\(amount\)/);
     assert.doesNotMatch(extract("setTab"),/localStorage|Date\.now|gameData\.coins|gameData\.days/);
-    assert.match(gameText,/saveVersion: 5/);
+    assert.match(gameText,/saveVersion: 6/);
 });

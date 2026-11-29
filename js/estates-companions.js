@@ -121,7 +121,10 @@
         const owned=game.businesses&&game.businesses.owned||{};
         for(const id of Object.keys(owned)){
             const entry=owned[id];
-            if(entry && entry.active===true && B_BY_ID[id])total+=businessDaily(B_BY_ID[id],entry.level).expense;
+            if(entry && entry.active===true && B_BY_ID[id])
+                total+=Math.round(businessDaily(B_BY_ID[id],entry.level).expense *
+                    (typeof ProgressKnightLegacyShop !== "undefined" ?
+                        ProgressKnightLegacyShop.businessMaintenanceMultiplier(game) : 1));
         }
         const roster=game.companions&&game.companions.roster||{};
         for(const id of Object.keys(roster)){

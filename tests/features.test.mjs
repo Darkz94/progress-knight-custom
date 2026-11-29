@@ -27,7 +27,7 @@ function makeGame() {
     });
     const item = (name) => ({ name, baseData: { name }, id: "row " + name, expenseMultipliers: [] });
     return {
-        saveVersion: 5,
+        saveVersion: 6,
         coins: 0, days: 365 * 14, evil: 0,
         rebirthOneCount: 0, rebirthTwoCount: 0, paused: false,
         taskData: { Beggar: job("Beggar"), Farmer: job("Farmer"),
@@ -129,7 +129,7 @@ test("v0 and v1 migrate to v2 with safe new defaults and unchanged old progress"
         const migrated = migrations.migrateSave(original, defaults);
         assert.equal(migrated.fromVersion, version);
         assert.equal(migrated.upgraded, true);
-        assert.equal(migrated.data.saveVersion, 5);
+        assert.equal(migrated.data.saveVersion, 6);
         assert.equal(migrated.data.coins, 75896);
         assert.equal(migrated.data.taskData.Beggar.level, 75);
         assert.equal(migrated.data.automation.shop.purchased, true);
@@ -139,7 +139,7 @@ test("v0 and v1 migrate to v2 with safe new defaults and unchanged old progress"
     }
 });
 
-test("v5 round trips preserve study priorities, targets and achieved milestones", () => {
+test("v6 round trips preserve legacy save fields and achievements", () => {
     const original = makeGame();
     original.studyPlanner = {
         enabled: true, entries: {

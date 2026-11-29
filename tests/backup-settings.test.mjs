@@ -187,7 +187,7 @@ test("Current-backup, restore and migration protections remain intact",()=>{
     assert.match(game,/if \(saveWriteBlocked\) return/);
     assert.match(game,/if \(!localStorage\.getItem\(backupKey\)\)/);
     assert.match(game,/location\.reload\(\)/);
-    assert.match(game,/saveVersion: 5/);
+    assert.match(game,/saveVersion: 6/);
     assert.doesNotMatch(extract("refreshRecoveryBackups"),/setItem|removeItem|offline|Date\.now/);
     assert.doesNotMatch(extract("downloadSelectedRecoveryBackup"),/setItem|removeItem|offline|Date\.now/);
 });

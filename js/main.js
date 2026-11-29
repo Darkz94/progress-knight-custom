@@ -1,5 +1,5 @@
 var gameData = {
-    saveVersion: 5,
+    saveVersion: 6,
     taskData: {},
     itemData: {},
 
@@ -27,6 +27,9 @@ var gameData = {
         boost: null, lifetimeResolved: 0 },
     businesses: { owned: {}, lifetimeRevenue: 0 },
     companions: { roster: {}, lifetimeHired: 0 },
+    shopExpansion: { facilities: {}, supply: null, specials: {}, residence: null,
+        archiveSkill: "Concentration" },
+    rebirthTalents: { points: 0, ranks: {}, awardedNormal: 0 },
 }
 
 var tempData = {}
@@ -272,6 +275,14 @@ function addMultipliers() {
         task.xpMultipliers.push(getHappiness)
         task.xpMultipliers.push(getBindedTaskEffect("Dark influence"))
         task.xpMultipliers.push(getBindedTaskEffect("Demon training"))
+        // Bind the task name as a block-scoped constant, not the var from
+        // the outer loop, so facilities and talents affect the right task.
+        const extendedTaskName = task.name
+        const extendedIsJob = task instanceof Job
+        task.xpMultipliers.push(function() {
+            return ProgressKnightLegacyShop.xpMultiplier(gameData, extendedTaskName,
+                extendedIsJob, jobCategories, skillCategories)
+        })
         if (task instanceof Job) {
             // Equipment is additive to the original multiplier chain and only
             // contributes when bought and equipped during the current life.
@@ -386,7 +397,9 @@ function setCustomEffects() {
 function getHappiness() {
     var meditationEffect = getBindedTaskEffect("Meditation")
     var butlerEffect = getBindedItemEffect("Butler")
-    var happiness = meditationEffect() * butlerEffect() * gameData.currentProperty.getEffect()
+    var residence = ProgressKnightLegacyShop.activeResidence(gameData)
+    var housingEffect = residence ? residence.happiness : gameData.currentProperty.getEffect()
+    var happiness = meditationEffect() * butlerEffect() * housingEffect
     return happiness
 }
 
@@ -412,7 +425,8 @@ function applySpeed(value) {
 function getEvilGain() {
     var evilControl = gameData.taskData["Evil control"]
     var bloodMeditation = gameData.taskData["Blood meditation"]
-    var evil = evilControl.getEffect() * bloodMeditation.getEffect()
+    var evil = evilControl.getEffect() * bloodMeditation.getEffect() *
+        ProgressKnightLegacyShop.evilMultiplier(gameData)
     return evil
 }
 
@@ -433,12 +447,14 @@ function applyExpenses() {
 
 function getExpense() {
     var expense = 0
-    expense += gameData.currentProperty.getExpense()
+    if (!ProgressKnightLegacyShop.activeResidence(gameData))
+        expense += gameData.currentProperty.getExpense()
     for (misc of gameData.currentMisc) {
         expense += misc.getExpense()
     }
     expense += ProgressKnightEconomy.dailyExpenses(gameData)
-    return expense
+    expense += ProgressKnightLegacyShop.expenses(gameData)
+    return Math.max(0,Math.round(expense*ProgressKnightLegacyShop.expenseMultiplier(gameData)))
 }
 
 function goBankrupt() {
@@ -447,6 +463,7 @@ function goBankrupt() {
     gameData.currentMisc = []
     // Retain invested assets and training, but stop all wages and upkeep.
     ProgressKnightEconomy.suspendOnBankruptcy(gameData)
+    ProgressKnightLegacyShop.suspendOnBankruptcy(gameData)
 }
 
 function setTab(element, selectedTab) {
@@ -493,6 +510,8 @@ function setTask(taskName) {
 function setProperty(propertyName) {
     var property = gameData.itemData[propertyName]
     gameData.currentProperty = property
+    // Selecting classic housing replaces any paid rebirth residence.
+    ProgressKnightLegacyShop.chooseOldResidence(gameData)
 }
 
 function setMisc(miscName) {
@@ -947,6 +966,8 @@ function progressionTick() {
     renderWorldPanels()
     renderEconomyPanels()
     ProgressKnightCareerGuide.render()
+    ProgressKnightShopUI.render()
+    ProgressKnightShopUI.renderRebirth()
 }
 
 
@@ -1352,6 +1373,9 @@ function manageLifestyle() {
     var housing = gameData.currentProperty
     var selected = housing
 
+    // Premium rebirth residences replace ordinary housing rather than stack.
+    // Never let the Guild Steward silently change dormant standard housing.
+    if (!ProgressKnightLegacyShop.activeResidence(gameData)) {
     for (const name of itemCategories["Properties"]) {
         var property = gameData.itemData[name]
         var rule = gameData.requirements[name]
@@ -1367,6 +1391,7 @@ function manageLifestyle() {
     if (selected !== housing) {
         gameData.currentProperty = selected
         changed = true
+    }
     }
     for (const name of itemCategories["Misc"]) {
         var misc = gameData.itemData[name]
@@ -1522,6 +1547,7 @@ function removeSpaces(string) {
 function rebirthOne() {
     updateAchievements() // Record age and skill milestones before resetting.
     gameData.rebirthOneCount += 1
+    ProgressKnightLegacyShop.normalRebirth(gameData)
     rebirthReset()
     updateAchievements() // Record the rebirth count.
 }
@@ -1559,6 +1585,8 @@ function rebirthReset() {
     gameData.currentSkill = gameData.taskData["Concentration"]
     gameData.currentProperty = gameData.itemData["Homeless"]
     gameData.currentMisc = []
+    // Permanent talents survive both rebirth paths; purchases do not.
+    ProgressKnightLegacyShop.resetLife(gameData)
 
     for (taskName in gameData.taskData) {
         var task = gameData.taskData[taskName]
@@ -1650,6 +1678,7 @@ const PREVIOUS_SAVE_BACKUP_KEY = "pk-save-backup-v1"
 const V2_SAVE_BACKUP_KEY = "pk-save-backup-v2"
 const V3_SAVE_BACKUP_KEY = "pk-save-backup-v3"
 const V4_SAVE_BACKUP_KEY = "pk-save-backup-v4"
+const V5_SAVE_BACKUP_KEY = "pk-save-backup-v5"
 // An unreadable or unsupported existing save must never be destroyed by automatic saving.
 let saveWriteBlocked = false
 
@@ -1703,7 +1732,8 @@ function loadGameData() {
                 var backupKey = migration.fromVersion === 0 ? LEGACY_SAVE_BACKUP_KEY :
                     migration.fromVersion === 1 ? PREVIOUS_SAVE_BACKUP_KEY :
                     migration.fromVersion === 2 ? V2_SAVE_BACKUP_KEY :
-                    migration.fromVersion === 3 ? V3_SAVE_BACKUP_KEY : V4_SAVE_BACKUP_KEY
+                    migration.fromVersion === 3 ? V3_SAVE_BACKUP_KEY :
+                    migration.fromVersion === 4 ? V4_SAVE_BACKUP_KEY : V5_SAVE_BACKUP_KEY
                 if (!localStorage.getItem(backupKey)) {
                     localStorage.setItem(backupKey, rawSave)
                 }
@@ -2073,6 +2103,7 @@ ensureAutomationState()
 ensureEquipmentState()
 ProgressKnightWorld.prepare(gameData)
 ProgressKnightEconomy.prepare(gameData)
+ProgressKnightLegacyShop.prepare(gameData)
 restoreInterfacePreferences()
 
 setCustomEffects()
@@ -2085,6 +2116,7 @@ renderAutomation()
 renderAchievements()
 renderEquipment()
 mountEconomyPanels()
+ProgressKnightShopUI.mount()
 ProgressKnightCareerGuide.mount()
 progressionTick()
 setInterval(update, 1000 / updateSpeed)

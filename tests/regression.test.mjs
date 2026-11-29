@@ -293,6 +293,7 @@ test("guild steward maintains expense and coin buffers while improving lifestyle
         itemCategories: { Properties: ["Homeless", "Tent", "Wooden hut", "Palace"],
             Misc: ["Book", "Sword", "Butler"] },
         isAutomationRunning: () => true,
+        ProgressKnightLegacyShop: {activeResidence: () => false},
         getIncome: () => 500,
     };
     ctx.getExpense = () => ctx.gameData.currentProperty.getExpense() +
