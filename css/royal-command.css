@@ -1,0 +1,200 @@
+/* Royal Command visual layer; the original game state and controls remain authoritative. */
+body, body.dark {
+    --pk-bg: #07162b; --pk-surface: #10243b; --pk-surface-soft: #172d48;
+    --pk-border: #95713c; --pk-ink: #f9f1d9; --pk-muted: #bfc8ce;
+    --pk-accent: #f0cb7d; --pk-accent-soft: #203a58;
+    background: radial-gradient(circle at 50% -10%, #1d3859, #07162b 55%, #041023);
+    color: var(--pk-ink); font-family: Georgia, "Times New Roman", serif;
+}
+.app-shell { max-width: 1900px; padding: 0 14px 42px; }
+.app-header { min-height: 108px; margin: 0 -14px 13px; padding: 14px 28px;
+    background: linear-gradient(90deg, rgba(4,17,35,.95), rgba(10,33,56,.58), rgba(3,16,32,.93)),
+      url('../assets/royal-command/castle-banner.webp') center 48%/cover;
+    border-bottom: 3px solid #c49a52; box-shadow: 0 7px 24px #0008; }
+.app-header h1 { font-size: clamp(25px,2.3vw,39px); color: #ffebb5;
+    letter-spacing: .015em; text-shadow: 0 2px 4px #000, 0 0 16px #000; }
+.app-header .eyebrow { color: #e4ba68; letter-spacing: .33em; }
+.app-header .app-subtitle { color: #f2e3be; text-shadow: 0 2px 3px #000; }
+.royal-header-stats { display: flex; gap: 11px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.royal-stat, .royal-pause { color: #fcecc8; background: #06162bdc; border: 1px solid #d4aa5b;
+    box-shadow: inset 0 0 0 2px #081a30, 0 3px 10px #0008; border-radius: 7px;
+    padding: 10px 15px; font-size: 16px; white-space: nowrap; }
+.royal-stat strong { font-weight: 700; }
+.royal-pause { cursor: pointer; font-family: inherit; font-weight: 700; }
+.royal-pause:hover { background: #254766; }
+.game-layout { grid-template-columns: minmax(270px, 330px) minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); gap: 12px; }
+.game-layout .panel, body.dark .game-layout .panel { border: 2px solid #ab874a;
+    border-radius: 9px; background: linear-gradient(145deg,#122b48,#091c33 70%);
+    box-shadow: inset 0 0 0 2px #08182d, 0 8px 22px #0008; }
+.game-tabs { grid-column: 1 / -1; grid-row: 1; padding: 0; background: #061930 !important; }
+.game-section-nav { display: flex; gap: 0; }
+.game-tabs .sectionButton { flex: 1; border-right: 1px solid #8d6a38 !important;
+    border-radius: 0; min-height: 55px; background: #071a31; color: #e8d9b7;
+    font-size: 17px; font-family: Georgia,serif; letter-spacing: .02em; }
+.game-tabs .sectionButton.section-active, .game-tabs .sectionButton:hover { color: #ffe5aa !important;
+    background: linear-gradient(#604622,#2b241c) !important; box-shadow: inset 0 -3px #f7c761 !important; }
+.game-subtabs { justify-content: center; border-top: 1px solid #715638; padding: 8px; }
+.game-subtabs[data-group="life"] #jobTabButton,
+.game-subtabs[data-group="life"] #skillsButton { display: none; }
+.game-tabs .tabButton { font-family: Georgia,serif; font-size: 13px; color: #d6c6a4;
+    border: 1px solid transparent; border-radius: 4px; }
+.game-tabs .tabButton.w3-blue-gray { color: #ffe6a8 !important;
+    background: #5b4324 !important; border-color: #c39748; box-shadow: none !important; }
+.game-sidebar { grid-column: 1; grid-row: 2; padding: 8px !important; }
+.game-content { grid-column: 2; grid-row: 2; padding: 12px !important; }
+.royal-character h2 { margin: 4px 3px 8px; font-size: 21px; color: #ffdf99; }
+.royal-portrait { display: block; width: 100%; height: clamp(220px, 24vw, 350px); object-fit: cover;
+    object-position: 50% 27%; border: 1px solid #c49b55; border-radius: 4px 4px 0 0; }
+.royal-character-details { background: #f5e9cb; color: #1a2531; padding: 13px 14px;
+    border: 1px solid #af8645; border-top: none; border-radius: 0 0 5px 5px; }
+.royal-character-details > div:not(.royal-meter) { display: flex; justify-content: space-between;
+    gap: 8px; padding: 6px 0; border-bottom: 1px solid #c4b397; font-size: 13px; }
+.royal-character-details strong { text-align: right; }
+.royal-character-details #royalIncome { color: #1e7335; }
+.royal-meter, .royal-card-meter { height: 15px; background: #263746; border: 1px solid #7b674c;
+    border-radius: 5px; overflow: hidden; }
+.royal-meter { margin-top: 10px; }
+.royal-meter span, .royal-card-meter span { display: block; height: 100%; width: 0;
+    background: linear-gradient(#8ed562,#237736); transition: width .3s; }
+.royal-active-label { display: block; margin-top: 13px; padding: 9px; border-radius: 5px;
+    border: 2px solid #a97018; background: linear-gradient(#ffdc70,#bb8020);
+    color: #30210b; text-align: center; font-weight: 800; font-size: 15px; }
+.game-sidebar > :not(.royal-character) { margin: 10px 9px !important; }
+.game-sidebar > div:has(#ageDisplay), .game-sidebar > div:has(#lifespanDisplay),
+.game-sidebar > #pauseButton, .game-sidebar > #coinDisplay, .game-sidebar > div:has(+ ul.sidebar-element) { display: none !important; }
+.game-sidebar ul.sidebar-element { padding: 10px 15px !important; margin-top: 13px !important;
+    background: #07192e; border: 1px solid #62513d; border-radius: 5px; list-style: none; }
+.game-sidebar ul.sidebar-element li { margin: 3px 0; }
+.game-sidebar #quickTaskDisplay { display: block; }
+.game-sidebar #quickTaskDisplay .progressBar { width: 100% !important; }
+.game-content #jobs { overflow: visible; }
+.royal-jobs-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 13px; }
+.royal-careers, .royal-side-panel { min-width: 0; border: 1px solid #a47b40; border-radius: 6px;
+    background: #10243d; box-shadow: inset 0 0 0 2px #1d3958; overflow: hidden; }
+.royal-panel-heading { display: flex; align-items: center; gap: 13px;
+    padding: 14px 18px; background: linear-gradient(#193657,#0c213a); border-bottom: 2px solid #a47b40; }
+.royal-emblem { font-size: 30px; color: #f7cd6d; }
+.royal-panel-heading h2, .royal-side-panel h2 { margin: 0; font-size: 23px; color: #ffe1a1; }
+.royal-panel-heading p, .royal-side-panel > p { margin: 4px 0 0; font-size: 12px; color: #dbd2b8; }
+.royal-categories { display: flex; flex-wrap: wrap; gap: 6px; padding: 11px; background: #102238; }
+.royal-categories button { padding: 6px 10px; background: #1d3652; border: 1px solid #6b5a44;
+    border-radius: 4px; color: #e8d8b4; font-family: inherit; font-size: 12px; cursor: pointer; }
+.royal-categories button[aria-pressed="true"] { background: #806032; border-color: #f3cc76; color: white; }
+.royal-careers #jobSelectionStatus { margin: 0 12px; color: #f4d992; }
+.royal-career-head, .royal-career-card { display: grid; grid-template-columns: minmax(130px,1.3fr) minmax(130px,1fr) minmax(90px,.7fr) minmax(96px,.55fr);
+    align-items: center; gap: 12px; }
+.royal-career-head { padding: 9px 15px; background: #172c46; color: #e0c494; font-size: 11px; font-weight: bold; }
+.royal-career-list { padding: 7px; }
+.royal-career-card { min-height: 81px; padding: 10px; margin-bottom: 6px; border: 1px solid #ac9b76;
+    border-radius: 6px; background: #f4e8cb; color: #1a2633; }
+.royal-career-card.is-selected { background: #fff0bd; border: 2px solid #edb840;
+    box-shadow: 0 0 12px #eeb94865; }
+.royal-career-card.is-locked { background: #a6afba; opacity: .77; }
+.royal-card-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.royal-card-name .royal-card-icon { font-size: 24px; width: 39px; height: 39px;
+    display: grid; place-items: center; color: #f9d97d; background: #122c47;
+    border: 1px solid #aa8245; border-radius: 5px; flex: none; }
+.royal-card-name strong { display: block; font-size: 17px; line-height: 1.1; }
+.royal-card-name small { display: block; margin-top: 4px; font-size: 10px; opacity: .8; }
+.royal-card-level { min-width: 0; font-size: 12px; font-weight: 700; }
+.royal-card-meter { margin-top: 7px; }
+.royal-card-income { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.royal-select, .royal-skill-button { cursor: pointer; border: 1px solid #214878;
+    border-radius: 5px; background: linear-gradient(#2763a1,#12345e); color: white;
+    min-height: 36px; font-family: Georgia,serif; font-weight: 700; }
+.royal-select:hover, .royal-skill-button:hover { background: #3176aa; }
+.royal-select[disabled] { color: #282e36; background: linear-gradient(#e9bd56,#ba8430);
+    border-color: #8d621c; cursor: default; }
+.is-locked .royal-select[disabled] { background: #677381; color: #e8e8e8; border-color: #424d59; }
+.royal-next-unlock { margin: 10px; padding: 14px; border: 1px solid #b8914a;
+    border-radius: 6px; color: #1d2a31; background: #f3e8cc; }
+.royal-next-unlock h3 { margin: 0 0 9px; font-size: 18px; }
+.royal-next-unlock p { margin: 4px 0; font-size: 12px; }
+.royal-next-unlock .met { color: #22743a; }
+.royal-next-unlock .unmet { color: #924921; }
+.royal-side-panels { display: flex; flex-direction: column; gap: 13px; }
+.royal-side-panel { padding: 14px 11px; }
+.royal-side-panel h2 { font-size: 20px; }
+.royal-skill-card { display: grid; grid-template-columns: 1fr 70px; align-items: center; gap: 8px;
+    background: #f2e6c9; color: #17232c; border: 1px solid #a78957; border-radius: 5px;
+    padding: 10px; margin-top: 9px; }
+.royal-skill-card.is-training { background: #fff0bc; border-color: #d7a545; }
+.royal-skill-card strong { font-size: 14px; }
+.royal-skill-card small { display: block; color: #394957; font-size: 11px; }
+.royal-skill-card .royal-card-meter { height: 10px; }
+.royal-skill-button { font-size: 12px; min-height: 32px; }
+.royal-skill-button[disabled] { background: #a98236; cursor: default; }
+.royal-link-button { border: none; background: transparent; color: #f4d18a;
+    padding: 12px 2px 0; cursor: pointer; font-family: inherit; }
+.royal-goal { display: flex; align-items: start; gap: 8px; padding: 10px 8px;
+    border-bottom: 1px solid #6a5942; color: #f7e7c6; font-size: 13px; }
+.royal-goal span { font-size: 17px; line-height: 1; color: #e6be6a; }
+.royal-goal.is-met span { color: #69c16d; }
+#jobTable, #skillTable { display: none !important; }
+#skills .royal-panel-heading { border: 1px solid #a47b40; border-radius: 5px; }
+.royal-skills-page { display: grid; gap: 16px; margin-top: 14px; }
+.royal-skill-group { border: 1px solid #a47b40; border-radius: 6px;
+    background: #10243d; padding: 13px; }
+.royal-skill-group h3 { margin: 0 0 12px; color: #f7d793; font-size: 20px; }
+.royal-skill-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(245px,1fr)); gap: 10px; }
+.royal-full-skill { background: #f4e8cb; color: #17232c; border: 1px solid #aa874d;
+    border-radius: 5px; padding: 13px; min-width: 0; }
+.royal-full-skill.is-training { background: #fff0bc; border: 2px solid #e4b447; }
+.royal-full-skill.is-locked { background: #aab3bd; }
+.royal-full-skill h4 { margin: 0 0 5px; font-size: 17px; font-weight: 700; }
+.royal-full-skill p { margin: 5px 0; font-size: 12px; }
+.royal-full-skill .royal-full-requirement { color: #8b4626; min-height: 1.5em; }
+.royal-skill-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.royal-skill-actions button { min-width: 110px; padding: 5px 10px; }
+.royal-skill-actions button:disabled { opacity: .7; cursor: default; }
+.royal-skip { font-size: 11px; display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.royal-skip[hidden] { display: none; }
+/* Existing feature cards and menus share the same brass and navy treatment. */
+.game-content .feature-intro, .game-content .automation-card,
+.game-content .gear-card, .game-content .investment-card,
+.game-content .shop-extension-card, .game-content .achievement-card,
+.game-content .world-event-card { border-color: #9b7845; border-radius: 6px;
+    background: #182e48; box-shadow: inset 0 0 0 1px #304a67; }
+.game-content .feature-intro h2, .game-content .automation-card h3,
+.game-content .gear-card h4 { color: #f8d996; }
+.game-content .button { background: #254569; color: #f5e8cf; border: 1px solid #a98449 !important;
+    border-radius: 5px; }
+.game-content .button:disabled { opacity: .55; }
+.game-content .shop-category { background: #1b3654; color: #f3e4c7; border: 1px solid #856c49; }
+.game-content .shop-category.section-active { background: #674b29 !important; color: #ffe1a1 !important; }
+.game-content .item-button { background: #264b70; color: #f8e6c4; }
+.game-content select, .game-content input[type="text"] { background: #10253c; color: #f6e6c9; border-color: #947444; }
+body.dark .game-content table th { color: #f1d399; background: #182d46; }
+body.dark .game-content table td { color: #f4e9d3; }
+.game-content .progress-bar { background: #245075; }
+@media (max-width: 1280px) {
+    .royal-jobs-layout { grid-template-columns: 1fr; }
+    .royal-side-panels { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 860px) {
+    .game-layout { grid-template-columns: 1fr; grid-template-rows: auto auto auto; }
+    .game-tabs { grid-column: 1; grid-row: 1; }
+    .game-sidebar { grid-column: 1; grid-row: 2; }
+    .game-content { grid-column: 1; grid-row: 3; }
+    .royal-character { display: grid; grid-template-columns: 135px 1fr; }
+    .royal-character h2 { grid-column: 1 / -1; }
+    .royal-portrait { height: 210px; border-radius: 4px 0 0 4px; }
+    .royal-character-details { border: 1px solid #af8645; border-radius: 0 4px 4px 0; }
+}
+@media (max-width: 640px) {
+    .app-header { padding: 15px; }
+    .royal-header-stats { width: 100%; justify-content: flex-start; gap: 6px; }
+    .royal-stat, .royal-pause { font-size: 12px; padding: 7px; }
+    .royal-side-panels { grid-template-columns: 1fr; }
+    .royal-career-head { display: none; }
+    .royal-career-card { grid-template-columns: 1fr auto; gap: 8px; }
+    .royal-card-name { grid-column: 1 / -1; }
+    .royal-card-level { grid-column: 1; }
+    .royal-card-income { grid-column: 2; grid-row: 2; }
+    .royal-select { grid-column: 1 / -1; }
+    .royal-character { grid-template-columns: 110px 1fr; }
+    .royal-portrait { height: 220px; }
+    .royal-character-details { padding: 7px; }
+    .royal-character-details > div:not(.royal-meter) { font-size: 11px; }
+    .game-tabs .sectionButton { font-size: 13px; }
+}

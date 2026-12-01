@@ -2,24 +2,41 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" type="text/css" href="css/styles.css?v=pk-20261201-17">
-    <link rel="stylesheet" type="text/css" href="css/dark.css?v=pk-20261201-17">
+    <link rel="stylesheet" type="text/css" href="css/styles.css?v=pk-20261201-18">
+    <link rel="stylesheet" type="text/css" href="css/dark.css?v=pk-20261201-18">
     <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
-    <link rel="stylesheet" href="css/custom.css?v=pk-20261201-17">
+    <link rel="stylesheet" href="css/custom.css?v=pk-20261201-18">
+    <link rel="stylesheet" href="css/royal-command.css?v=pk-20261201-18">
     <title>Progress Knight</title>
 </head>
 <body id="body" class="dark">
     <div class="app-shell">
         <header class="app-header">
             <div>
-                <p class="eyebrow">AN INCREMENTAL FANTASY LIFE</p>
-                <h1>Progress Knight</h1>
+                <p class="eyebrow">⚜ BROWSER IDLE RPG ⚜</p>
+                <h1>♜ Progress Knight Custom</h1>
                 <p class="app-subtitle">Train your skills. Climb the ranks. Begin again, stronger.</p>
             </div>
-            <span class="edition-tag">CUSTOM EDITION</span>
+            <div class="royal-header-stats" aria-label="Character status">
+                <span class="royal-stat">▣ <strong id="royalAge">Age 14 · Day 1</strong></span>
+                <span class="royal-stat">◈ <strong id="royalCoins">0c</strong></span>
+                <button class="royal-pause" type="button" onclick="setPause()" id="royalPause">Ⅱ Pause</button>
+            </div>
         </header>
         <div class="game-layout"> 
             <div class="panel w3-padding game-sidebar">
+                <div class="royal-character">
+                    <h2>⚜ Character Command</h2>
+                    <img src="assets/royal-command/knight-portrait.webp" alt="Knight in blue and gold armour before a castle" class="royal-portrait">
+                    <div class="royal-character-details">
+                        <div><span>Current job</span><strong id="royalCurrentJob">Beggar</strong></div>
+                        <div><span>Current skill</span><strong id="royalCurrentSkill">Concentration</strong></div>
+                        <div><span>Income / day</span><strong id="royalIncome">0c</strong></div>
+                        <div><span>Job progress</span><strong id="royalJobProgressLabel">0%</strong></div>
+                        <div class="royal-meter"><span id="royalJobProgress"></span></div>
+                        <span class="royal-active-label">★ Active Job ★</span>
+                    </div>
+                </div>
                 <span id="deathText">
                     <div style="font-size: large; color: red">Age has caught up to you</div>
                     <div class="sidebar-element" style="color: gray">Your age has met your lifespan, use the amulet to rebirth before you pass away</div>
@@ -117,13 +134,14 @@
 
             <nav class="panel game-tabs" aria-label="Game sections">
                 <div class="game-section-nav" role="group" aria-label="Main game areas">
-                    <button class="w3-button sectionButton" type="button" data-group="life" onclick="setTab(document.getElementById('jobTabButton'), 'jobs')">Character</button>
-                    <button class="w3-button sectionButton" type="button" data-group="assets" onclick="setTab(document.getElementById('equipmentTabButton'), 'equipmentTab')">Assets</button>
-                    <button class="w3-button sectionButton" type="button" data-group="progress" onclick="setTab(document.getElementById('automationTabButton'), 'automationTab')">Progress</button>
+                    <button class="w3-button sectionButton" type="button" data-group="life" data-main-tab="jobs" onclick="setTab(document.getElementById('jobTabButton'), 'jobs')">⚔ Jobs</button>
+                    <button class="w3-button sectionButton" type="button" data-group="life" data-main-tab="skills" onclick="setTab(document.getElementById('skillsButton'), 'skills')">📖 Skills</button>
+                    <button class="w3-button sectionButton" type="button" data-group="assets" onclick="setTab(document.getElementById('equipmentTabButton'), 'equipmentTab')">◈ Assets</button>
+                    <button class="w3-button sectionButton" type="button" data-group="progress" onclick="setTab(document.getElementById('automationTabButton'), 'automationTab')">⚑ Progress</button>
                 </div>
                 <div class="game-subtabs" data-group="life" aria-label="Character sections">
                     <button type="button" class="w3-button tabButton" id="jobTabButton" onclick="setTab(this,'jobs')">Jobs</button>
-                    <button type="button" class="w3-button tabButton" onclick="setTab(this,'skills')">Skills</button>
+                    <button type="button" class="w3-button tabButton" id="skillsButton" onclick="setTab(this,'skills')">Skills</button>
                     <button type="button" class="w3-button tabButton" id="shopTabButton" onclick="setTab(this,'shop')">Shop</button>
                 </div>
                 <div class="game-subtabs" data-group="assets" aria-label="Assets sections" hidden>
@@ -233,13 +251,27 @@
 
                 <p class="table-hint">Tip: swipe sideways to see all columns on smaller screens.</p>
                 <div class="tab" id="jobs">
-                    <p class="feature-help">Click an unlocked job's progress bar to train it. Your manual choice stays active even when Auto-promote or the Career Advisor is enabled; switch that automation off and on again when you want it to choose for you.</p>
-                    <p id="jobSelectionStatus" class="feature-status" role="status" aria-live="polite"></p>
+                    <div class="royal-jobs-layout">
+                        <section class="royal-careers">
+                            <div class="royal-panel-heading"><span class="royal-emblem">⚔</span><div><h2>Career Progression</h2><p>Choose an unlocked job to train. Every rank builds your legacy.</p></div></div>
+                            <div id="royalCareerCategories" class="royal-categories" role="group" aria-label="Career paths"></div>
+                            <p id="jobSelectionStatus" class="feature-status" role="status" aria-live="polite"></p>
+                            <div class="royal-career-head"><span>Job (Rank)</span><span>Level &amp; Progress</span><span>Income / Day</span><span>Action</span></div>
+                            <div id="royalCareerList" class="royal-career-list"></div>
+                            <div id="royalNextUnlock" class="royal-next-unlock"></div>
+                        </section>
+                        <aside class="royal-side-panels">
+                            <section class="royal-side-panel"><h2>📖 Skills Training</h2><p>Train a skill to reach your next rank.</p><div id="royalSkillsList"></div><button class="royal-link-button" type="button" onclick="setTab(document.getElementById('skillsButton'), 'skills')">View all skills →</button></section>
+                            <section class="royal-side-panel"><h2>⚑ Next Goals</h2><p>Your path to the next career.</p><div id="royalGoalsList"></div></section>
+                        </aside>
+                    </div>
                     <table id="jobTable" class="w3-table w3-bordered">
                     </table>
                 </div>
 
                 <div class="tab" id="skills">
+                    <div class="royal-panel-heading"><span class="royal-emblem">📖</span><div><h2>Skills Training</h2><p>Select a skill to train. Locked skills show the milestone needed to reach them.</p></div></div>
+                    <div id="royalSkillsPage" class="royal-skills-page"></div>
                     <table id="skillTable" class="w3-table w3-bordered">
                     </table>
                 </div>
@@ -451,16 +483,17 @@
     </div>
 </body>
 
-<script type="text/javascript" src="js/HackTimer.js?v=pk-20261201-17"></script>
-<script type="text/javascript" src="js/classes.js?v=pk-20261201-17"></script>
-<script type="text/javascript" src="js/save-migrations.js?v=pk-20261201-17"></script>
-<script type="text/javascript" src="js/progression-features.js?v=pk-20261201-17"></script>
-<script type="text/javascript" src="js/equipment.js?v=pk-20261201-17"></script>
-<script type="text/javascript" src="js/world-activities.js?v=pk-20261201-17"></script>
-<script type="text/javascript" src="js/shop-expansion.js?v=pk-20261201-17"></script>
-<script type="text/javascript" src="js/estates-companions.js?v=pk-20261201-17"></script>
-<script type="text/javascript" src="js/economy-ui.js?v=pk-20261201-17"></script>
-<script type="text/javascript" src="js/shop-expansion-ui.js?v=pk-20261201-17"></script>
-<script type="text/javascript" src="js/main.js?v=pk-20261201-17"></script>
+<script type="text/javascript" src="js/HackTimer.js?v=pk-20261201-18"></script>
+<script type="text/javascript" src="js/classes.js?v=pk-20261201-18"></script>
+<script type="text/javascript" src="js/save-migrations.js?v=pk-20261201-18"></script>
+<script type="text/javascript" src="js/progression-features.js?v=pk-20261201-18"></script>
+<script type="text/javascript" src="js/equipment.js?v=pk-20261201-18"></script>
+<script type="text/javascript" src="js/world-activities.js?v=pk-20261201-18"></script>
+<script type="text/javascript" src="js/shop-expansion.js?v=pk-20261201-18"></script>
+<script type="text/javascript" src="js/estates-companions.js?v=pk-20261201-18"></script>
+<script type="text/javascript" src="js/economy-ui.js?v=pk-20261201-18"></script>
+<script type="text/javascript" src="js/shop-expansion-ui.js?v=pk-20261201-18"></script>
+<script type="text/javascript" src="js/main.js?v=pk-20261201-18"></script>
+<script type="text/javascript" src="js/royal-ui.js?v=pk-20261201-18"></script>
 
 </html>

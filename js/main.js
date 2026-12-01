@@ -484,7 +484,9 @@ function setTab(element, selectedTab) {
     }
     var groups = document.querySelectorAll(".sectionButton")
     for (const button of groups) {
-        var active = button.getAttribute("data-group") === activeGroup
+        var active = button.getAttribute("data-group") === activeGroup &&
+            (!button.getAttribute("data-main-tab") || button.getAttribute("data-main-tab") ===
+                (selectedTab === "skills" ? "skills" : "jobs"))
         button.classList.toggle("section-active",active)
         button.setAttribute("aria-pressed",String(active))
     }
@@ -1178,7 +1180,7 @@ function ensureAutomationState() {
     for (const kind of Object.keys(AUTOMATION_COSTS)) {
         var helper = gameData.automation[kind]
         if (!helper || typeof helper !== "object" || Array.isArray(helper)) {
-            gameData.automation[kind] = { purchased: false, enabled: false, manualOverride: false }
+            gameData.automation[kind] = { purchased: false, enabled: false }
         } else {
             helper.purchased = helper.purchased === true
             helper.enabled = helper.purchased && helper.enabled === true

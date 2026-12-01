@@ -64,8 +64,8 @@ function harness(){
     return {ctx,menus,mainButtons,tabs,tabButtons};
 }
 
-test("The navigation has three main groups with Life Events under Progress",()=>{
-    assert.equal((html.match(/class="w3-button sectionButton"/g)||[]).length,3);
+test("The navigation has four main destinations with Life Events under Progress",()=>{
+    assert.equal((html.match(/class="w3-button sectionButton"/g)||[]).length,4);
     assert.equal((html.match(/class="game-subtabs"/g)||[]).length,3);
     assert.equal((html.match(/class="w3-button tabButton"/g)||[]).length,11);
     for(const group of groups){
