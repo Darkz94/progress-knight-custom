@@ -15,6 +15,39 @@ function economyButton(id,label,action) {
     button.addEventListener("click",action)
     return button
 }
+const BUSINESS_STAGES = Object.freeze({
+    farm:["Farmstead","Working Farm","Growing Estate","Prosperous Estate"],
+    mine:["Prospecting Shaft","Working Mine","Deep Mine","Mountain Works"],
+    workshop:["Village Forge","Artisan Workshop","Master Forge","Guild Workshop"],
+    tavern:["Roadside Inn","Trading Tavern","Busy Trade House","Regional Hub"],
+    "trading-company":["Merchant Charter","Caravan House","Trade Network","Royal Exchange"]
+});
+function buildBusinessArtwork(def) {
+    var art=economyNode("div","business-art")
+    art.id="business-art-"+def.id
+    art.setAttribute("data-level","0")
+    var image=economyNode("img","business-art-image")
+    image.src="assets/businesses/"+def.id+".webp"
+    image.alt=def.name+" building and grounds"
+    image.loading="lazy"
+    image.decoding="async"
+    var veil=economyNode("div","business-art-veil")
+    var badge=economyNode("span","business-level-badge","AVAILABLE")
+    badge.id="business-level-"+def.id
+    var caption=economyNode("div","business-stage-name","Ready for investment")
+    caption.id="business-stage-name-"+def.id
+    var track=economyNode("div","business-stage-track")
+    for(var i=0;i<4;i++) {
+        var step=economyNode("span","business-stage-step")
+        step.id="business-stage-"+def.id+"-"+(i+1)
+        track.appendChild(step)
+    }
+    veil.appendChild(badge)
+    veil.appendChild(caption)
+    veil.appendChild(track)
+    art.append(image,veil)
+    return art
+}
 function handleBusinessAction(action,id) {
     var result
     if(action==="buy")result=ProgressKnightEconomy.buyBusiness(gameData,id)
@@ -45,6 +78,7 @@ function mountEconomyPanels() {
         var card=economyNode("article","investment-card")
         card.id="business-"+def.id
         card.appendChild(economyNode("h3","investment-heading",def.icon+" "+def.name))
+        card.appendChild(buildBusinessArtwork(def))
         card.appendChild(economyNode("p","investment-description",def.description))
         var stats=economyNode("p","investment-stats")
         stats.id="business-stats-"+def.id
@@ -96,6 +130,23 @@ function renderEconomyPanels() {
     }
     for(const def of ProgressKnightEconomy.BUSINESSES){
         var entry=gameData.businesses.owned[def.id]
+        var art=document.getElementById("business-art-"+def.id)
+        if(art) {
+            var artLevel=entry?entry.level:0
+            art.setAttribute("data-level",String(artLevel))
+            art.className="business-art"+(entry&&!entry.active?" business-art-paused":"")
+            var labels=BUSINESS_STAGES[def.id]||BUSINESS_STAGES.farm
+            document.getElementById("business-level-"+def.id).textContent=entry?
+                "LEVEL "+entry.level+" / 4":ProgressKnightEconomy.unlocked(def,gameData.taskData)?"AVAILABLE":"LOCKED"
+            document.getElementById("business-stage-name-"+def.id).textContent=entry?
+                labels[entry.level-1]+(entry.active?" · Operating":" · Paused"):
+                ProgressKnightEconomy.unlocked(def,gameData.taskData)?"Ready for investment":"Awaiting qualification"
+            for(var stage=1;stage<=4;stage++) {
+                var step=document.getElementById("business-stage-"+def.id+"-"+stage)
+                step.className="business-stage-step"+(entry&&stage<entry.level?" is-reached":"")+
+                    (entry&&stage===entry.level?" is-reached is-current":"")
+            }
+        }
         var stat=document.getElementById("business-stats-"+def.id)
         if(!stat)continue
         var level=entry?entry.level:1
