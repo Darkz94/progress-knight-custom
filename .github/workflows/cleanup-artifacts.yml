@@ -1,0 +1,33 @@
+# "Clean up old build files"
+# Runs by itself every day and deletes stored build files (artifacts: APKs, zips, website builds)
+# older than 1 day. Run it by hand from the Actions tab (Run workflow) to delete all of them now.
+# It never touches releases, code, branches or settings, and it always keeps signing-key backups.
+name: Clean up old build files
+
+on:
+  schedule:
+    - cron: "43 0 * * *" # every day at 02:43 South Africa time
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete stored build files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          # A scheduled run deletes files older than a day; a manual run deletes them all.
+          MAX_AGE_HOURS: ${{ github.event_name == 'schedule' && '24' || '0' }}
+        run: |
+          cutoff=$(date -u -d "-${MAX_AGE_HOURS} hours" +%Y-%m-%dT%H:%M:%SZ)
+          ids=$(gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select(.created_at <= \"$cutoff\") | select(.name | test(\"signing\"; \"i\") | not) | .id")
+          n=0
+          for id in $ids; do
+            gh api -X DELETE "repos/$REPO/actions/artifacts/$id" && n=$((n+1))
+          done
+          echo "Deleted $n stored build files (kept anything newer than $cutoff and any signing-key backups)."
