@@ -2,10 +2,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" type="text/css" href="css/styles.css?v=pk-20261129-16">
-    <link rel="stylesheet" type="text/css" href="css/dark.css?v=pk-20261129-16">
+    <link rel="stylesheet" type="text/css" href="css/styles.css?v=pk-20261201-17">
+    <link rel="stylesheet" type="text/css" href="css/dark.css?v=pk-20261201-17">
     <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
-    <link rel="stylesheet" href="css/custom.css?v=pk-20261129-16"> 
+    <link rel="stylesheet" href="css/custom.css?v=pk-20261201-17">
     <title>Progress Knight</title>
 </head>
 <body id="body" class="dark">
@@ -233,6 +233,8 @@
 
                 <p class="table-hint">Tip: swipe sideways to see all columns on smaller screens.</p>
                 <div class="tab" id="jobs">
+                    <p class="feature-help">Click an unlocked job's progress bar to train it. Your manual choice stays active even when Auto-promote or the Career Advisor is enabled; switch that automation off and on again when you want it to choose for you.</p>
+                    <p id="jobSelectionStatus" class="feature-status" role="status" aria-live="polite"></p>
                     <table id="jobTable" class="w3-table w3-bordered">
                     </table>
                 </div>
@@ -321,7 +323,7 @@
                         </article>
                         <article class="automation-card">
                             <div class="automation-card-head"><span class="automation-icon">⚔️</span><strong>Career Advisor</strong></div>
-                            <p>Automatically takes the highest-paying career you have unlocked, across common work, military and magic.</p>
+                            <p>Automatically takes the highest-paying career you have unlocked, across common work, military and magic. Selecting a job manually pauses automatic career selection until you switch Auto-promote or the Career Advisor off and on again.</p>
                             <p class="automation-price" id="automationPriceCareer">7g 50s</p>
                             <button class="w3-button button automation-purchase" id="buyAutoCareer" onclick="buyAutomation('career')">Hire Advisor</button>
                             <button class="w3-button button automation-toggle" id="toggleAutoCareer" onclick="toggleAutomation('career')" hidden>Enabled</button>
@@ -449,16 +451,16 @@
     </div>
 </body>
 
-<script type="text/javascript" src="js/HackTimer.js?v=pk-20261129-16"></script>
-<script type="text/javascript" src="js/classes.js?v=pk-20261129-16"></script>
-<script type="text/javascript" src="js/save-migrations.js?v=pk-20261129-16"></script>
-<script type="text/javascript" src="js/progression-features.js?v=pk-20261129-16"></script>
-<script type="text/javascript" src="js/equipment.js?v=pk-20261129-16"></script>
-<script type="text/javascript" src="js/world-activities.js?v=pk-20261129-16"></script>
-<script type="text/javascript" src="js/shop-expansion.js?v=pk-20261129-16"></script>
-<script type="text/javascript" src="js/estates-companions.js?v=pk-20261129-16"></script>
-<script type="text/javascript" src="js/economy-ui.js?v=pk-20261129-16"></script>
-<script type="text/javascript" src="js/shop-expansion-ui.js?v=pk-20261129-16"></script>
-<script type="text/javascript" src="js/main.js?v=pk-20261129-16"></script>
+<script type="text/javascript" src="js/HackTimer.js?v=pk-20261201-17"></script>
+<script type="text/javascript" src="js/classes.js?v=pk-20261201-17"></script>
+<script type="text/javascript" src="js/save-migrations.js?v=pk-20261201-17"></script>
+<script type="text/javascript" src="js/progression-features.js?v=pk-20261201-17"></script>
+<script type="text/javascript" src="js/equipment.js?v=pk-20261201-17"></script>
+<script type="text/javascript" src="js/world-activities.js?v=pk-20261201-17"></script>
+<script type="text/javascript" src="js/shop-expansion.js?v=pk-20261201-17"></script>
+<script type="text/javascript" src="js/estates-companions.js?v=pk-20261201-17"></script>
+<script type="text/javascript" src="js/economy-ui.js?v=pk-20261201-17"></script>
+<script type="text/javascript" src="js/shop-expansion-ui.js?v=pk-20261201-17"></script>
+<script type="text/javascript" src="js/main.js?v=pk-20261201-17"></script>
 
 </html>
