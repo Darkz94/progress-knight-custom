@@ -505,7 +505,19 @@ function setTimeWarping() {
 
 function setTask(taskName) {
     var task = gameData.taskData[taskName]
-    task instanceof Job ? gameData.currentJob = task : gameData.currentSkill = task
+    if (!task) return
+    if (task instanceof Job) {
+        gameData.currentJob = task
+        // A deliberate job choice should not be replaced by either automatic
+        // promotion or the Career Advisor on the next game tick.
+        ensureAutomationState()
+        gameData.automation.career.manualOverride = true
+        saveGameData()
+        var status = document.getElementById("jobSelectionStatus")
+        if (status) status.textContent = task.name + " selected. Automatic career selection is paused until you switch Auto-promote or the Career Advisor off and on again."
+    } else {
+        gameData.currentSkill = task
+    }
 }
 
 function setProperty(propertyName) {
@@ -837,6 +849,8 @@ function getNextEntity(data, categoryType, entityName) {
 }
 
 function autoPromote() {
+    ensureAutomationState()
+    if (gameData.automation.career.manualOverride) return
     // A purchased Career Advisor takes priority over the existing free auto-promote.
     if (isAutomationRunning("career")) {
         selectBestCareer()
@@ -1164,10 +1178,11 @@ function ensureAutomationState() {
     for (const kind of Object.keys(AUTOMATION_COSTS)) {
         var helper = gameData.automation[kind]
         if (!helper || typeof helper !== "object" || Array.isArray(helper)) {
-            gameData.automation[kind] = { purchased: false, enabled: false }
+            gameData.automation[kind] = { purchased: false, enabled: false, manualOverride: false }
         } else {
             helper.purchased = helper.purchased === true
             helper.enabled = helper.purchased && helper.enabled === true
+            if (kind === "career") helper.manualOverride = helper.manualOverride === true
         }
     }
 }
@@ -1203,6 +1218,7 @@ function toggleAutomation(kind) {
     var helper = gameData.automation[kind]
     if (!helper.purchased) return false
     helper.enabled = !helper.enabled
+    if (kind === "career") helper.manualOverride = false
     saveGameData()
     renderAutomation()
     setAutomationStatus((kind === "shop" ? "Guild Steward" : "Career Advisor") +
@@ -1419,6 +1435,9 @@ function restoreInterfacePreferences() {
 
     autoPromoteElement.addEventListener("change", function() {
         try { localStorage.setItem("pk-auto-promote", String(autoPromoteElement.checked)) } catch (error) {}
+        ensureAutomationState()
+        gameData.automation.career.manualOverride = false
+        saveGameData()
     })
     autoLearnElement.addEventListener("change", function() {
         try { localStorage.setItem("pk-auto-learn", String(autoLearnElement.checked)) } catch (error) {}
